@@ -65,7 +65,7 @@ export const AD_EVENTS = [
   // The welcome popup for signed-out visitors (src/promo/welcomeStore.ts).
   'welcome-shown', 'welcome-signup', 'welcome-login', 'welcome-close',
   // The first-visit tour (src/promo/tourStore.ts) and the home page's Explore tiles (src/components/ExploreRow.tsx).
-  'tour-shown', 'tour-done', 'tour-skip', 'tour-replay',
+  'tour-shown', 'tour-done', 'tour-skip', 'tour-replay', 'tour-signup',
   'explore-movies', 'explore-series', 'explore-dramas', 'explore-football', 'explore-anime', 'explore-kdrama', 'explore-nollywood',
 ] as const
 /** Set the first time the second Multitag loads. */

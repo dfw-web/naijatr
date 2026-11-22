@@ -4,7 +4,7 @@ import { openSignUpFrom } from '../account/account'
 import { goToPage } from '../account/pages'
 import { holdAdsThisTap, useAdOverlay } from '../ads/adManager'
 import { FROM_PRICE, naira } from '../config/adFree'
-import { goalNow, promoOn, serverTime, usePremium, useReferralStatus } from '../referral/status'
+import { daysText, promoOn, serverTime, trialDaysOf, usePremium, useReferralStatus } from '../referral/status'
 import { isTvMode } from '../tv/tvMode'
 import { useHoldNotices } from '../ui/noticeQueue'
 import { markSeenBy, seenBy, useFreeMoment } from './freeMoment'
@@ -13,15 +13,15 @@ import '../referral/referral.css'
 import './PromoWeek.css'
 
 /**
- * The 48-hour Premium welcome trial's messages (the rule itself is on the
+ * The Premium welcome trial's messages (7 days, from TRIAL_HOURS) (the rule itself is on the
  * server: server/trial.ts). No countdown or timer anywhere.
  *
  * - TrialPromptHost: the Play popup for signed-out visitors (trialPrompt.ts).
- * - TrialWelcomeHost: "🎉 Welcome! You're 👑 Premium (ad-free) for 2 days." once
- *   (during the Free Ad-Free Week, whose sign-ups get their 2 days after it:
- *   "🎉 You're in! Enjoy ad-free this week, plus 2 extra days of 👑 Premium
+ * - TrialWelcomeHost: "🎉 Welcome! You're 👑 Premium (ad-free) for 7 days." once
+ *   (during the Free Ad-Free Week, whose sign-ups get their 7 days after it:
+ *   "🎉 You're in! Enjoy ad-free this week, plus 7 days of 👑 Premium
  *   after the promo.").
- * - TrialEndedHost: "Your 2-day Premium has ended 🙏" once, when it's over
+ * - TrialEndedHost: "Your Premium welcome gift has ended 🙏" once, when it's over
  *   (not for accounts that are Premium some other way).
  */
 
@@ -32,6 +32,7 @@ const ENDED_NOTICE_FOR_MS = 14 * 24 * 60 * 60 * 1000
 
 export function TrialPromptHost() {
   const open = useTrialPromptOpen()
+  const days = daysText(trialDaysOf(useReferralStatus()))
   useAdOverlay(open)
   useHoldNotices(open)
   if (!open) return null
@@ -44,7 +45,7 @@ export function TrialPromptHost() {
         <p id="trial-prompt-title" className="promo__title">
           😩 Tired of ads?
         </p>
-        <p className="promo__text">Sign up free and get 👑 Premium (ad-free) for 2 days!</p>
+        <p className="promo__text">Sign up free and get 👑 Premium (ad-free) for {days}!</p>
         <div className="promo__actions">
           <button
             type="button"
@@ -87,8 +88,8 @@ export function TrialWelcomeHost() {
       <div className="promo__panel">
         <p id="trial-welcome-title" className="promo__title">
           {duringPromo
-            ? "🎉 You're in! Enjoy ad-free this week, plus 2 extra days of 👑 Premium after the promo."
-            : "🎉 Welcome! You're 👑 Premium (ad-free) for 2 days."}
+            ? `🎉 You're in! Enjoy ad-free this week, plus ${daysText(trialDaysOf(status))} of 👑 Premium after the promo.`
+            : `🎉 Welcome! You're 👑 Premium (ad-free) for ${daysText(trialDaysOf(status))}.`}
         </p>
         <div className="promo__actions">
           <button
@@ -135,10 +136,10 @@ export function TrialEndedHost() {
           <X aria-hidden="true" />
         </button>
         <p id="trial-ended-title" className="promo__title">
-          Your 2-day Premium has ended 🙏
+          Your Premium welcome gift has ended 🙏
         </p>
         <p className="promo__text">
-          Stay ad-free by inviting {goalNow()} friends or from {naira(FROM_PRICE)}.
+          Stay ad-free from {naira(FROM_PRICE)}.
         </p>
         <div className="promo__actions">
           <button

@@ -155,7 +155,7 @@ describe('the count', () => {
         card: 5, play: 1, football: 0, search: 0, list: 0, episode: 0, server: 0, cooldown: 2, cap: 0, upsell: 0,
         'multitag-302667': 0, 'multitag-302667-blocked': 0, 'multitag-306795': 0, 'multitag-306795-blocked': 0,
         'welcome-shown': 0, 'welcome-signup': 0, 'welcome-login': 0, 'welcome-close': 0,
-        'tour-shown': 0, 'tour-done': 0, 'tour-skip': 0, 'tour-replay': 0,
+        'tour-shown': 0, 'tour-done': 0, 'tour-skip': 0, 'tour-replay': 0, 'tour-signup': 0,
         'explore-movies': 0, 'explore-series': 0, 'explore-dramas': 0, 'explore-football': 0, 'explore-anime': 0, 'explore-kdrama': 0, 'explore-nollywood': 0,
       },
       adTestStartedAt: null,

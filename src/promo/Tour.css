@@ -141,6 +141,32 @@
   text-decoration: underline;
 }
 
+/* The sign-up card's button: the card's main action. */
+.tour__signup {
+  width: 100%;
+  min-height: 48px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--accent);
+  color: #fff;
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(229, 9, 20, 0.35);
+}
+
+.tour__signup:hover,
+.tour__signup:focus-visible {
+  background: var(--accent-hover);
+}
+
+/* Where "Take me there" sits on other cards, so the dots don't jump. */
+.tour__link-space {
+  display: block;
+  height: 40px;
+}
+
 .tour__dots {
   display: flex;
   justify-content: center;
@@ -192,6 +218,20 @@
 .tour__next:hover,
 .tour__next:focus-visible {
   background: var(--accent-hover);
+}
+
+/* Under "Sign up free": the way out, plain. */
+.tour__next--quiet {
+  background: transparent;
+  color: var(--text-muted);
+  font-weight: 600;
+  box-shadow: inset 0 0 0 1px var(--border-strong);
+}
+
+.tour__next--quiet:hover,
+.tour__next--quiet:focus-visible {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text);
 }
 
 .tour__sr {

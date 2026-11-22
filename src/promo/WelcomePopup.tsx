@@ -4,7 +4,7 @@ import { useAccount } from '../account/account'
 import { authButton, NO_AD_ATTR, onAuthTap } from '../ads/authGuard'
 import { useDismiss } from '../ui/useDismiss'
 import { useHoldNotices } from '../ui/noticeQueue'
-import { useReferralStatus } from '../referral/status'
+import { daysText, trialDaysOf, useReferralStatus } from '../referral/status'
 import { closeWelcomePopup, reportWelcome, useWelcomePopupOpen, welcomeWording } from './welcomeStore'
 import { TourHost } from './Tour'
 import './WelcomePopup.css'
@@ -60,6 +60,7 @@ function WelcomePopup() {
 
   if (!open) return null
   const { promo, trial } = welcomeWording(status)
+  const days = daysText(trialDaysOf(status))
   return (
     <div
       className="welcome"
@@ -87,7 +88,7 @@ function WelcomePopup() {
             </h2>
             <p id="welcome-text" className="welcome__text" {...noAd}>
               {trial
-                ? 'Sign up free now and stay 👑 Premium (ad-free) for 2 extra days after the promo ends. Plus Continue Watching and My List on all your devices.'
+                ? `Sign up free now and stay 👑 Premium (ad-free) for ${days} extra after the promo ends. Plus Continue Watching and My List on all your devices.`
                 : 'Sign up free now and watch ad-free all week. Plus Continue Watching and My List on all your devices.'}
             </p>
           </>
@@ -98,7 +99,7 @@ function WelcomePopup() {
             </h2>
             <p id="welcome-text" className="welcome__text" {...noAd}>
               {trial
-                ? 'Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 2 days. Plus Continue Watching and My List on all your devices.'
+                ? `Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for ${days}. Plus Continue Watching and My List on all your devices.`
                 : 'Sign up free and get Continue Watching and My List on all your devices.'}
             </p>
           </>

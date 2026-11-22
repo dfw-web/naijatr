@@ -80,8 +80,10 @@ test('first visit: the tour, no ads while open or for 3 s after; the next load h
   await expectNoAds(page, 'tour open')
 
   // Through the cards: Next, a swipe on the phone.
+  // First: there are ads, and signing up gives 7 days ad-free (no button there).
+  await expect(tour(page).getByText('NAIJA TR is free, with ads. Sign up free and get 7 days ad-free (👑 Premium).')).toBeVisible()
   await press(tour(page).getByRole('button', { name: 'Next' }), mobile)
-  await expect(tour(page).getByRole('button', { name: 'Card 2: Short Dramas' })).toHaveAttribute('aria-current', 'step')
+  await expect(tour(page).getByRole('button', { name: 'Card 2: Movies & Series' })).toHaveAttribute('aria-current', 'step')
   if (mobile) {
     const card = await tour(page).locator('.tour__card').boundingBox()
     const y = card!.y + card!.height / 2
@@ -93,14 +95,17 @@ test('first visit: the tour, no ads while open or for 3 s after; the next load h
   } else {
     await page.keyboard.press('ArrowRight')
   }
-  await expect(tour(page).getByRole('button', { name: 'Card 3: Live Football' })).toHaveAttribute('aria-current', 'step')
+  await expect(tour(page).getByRole('button', { name: 'Card 3: Short Dramas' })).toHaveAttribute('aria-current', 'step')
   await press(tour(page).getByRole('button', { name: 'Next' }), mobile)
-  await expect(tour(page).getByRole('button', { name: 'Start watching' })).toBeVisible()
+  await press(tour(page).getByRole('button', { name: 'Next' }), mobile)
+  // Last: Sign up, with its button.
+  await expect(tour(page).getByRole('button', { name: 'Sign up free', exact: true })).toBeVisible()
+  await expect(tour(page).getByRole('button', { name: 'Maybe later, start watching' })).toBeVisible()
   if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/tour-4-${testInfo.project.name}.png` })
   await expectNoAds(page, 'tour open, last card')
 
   const closedAt = Date.now()
-  await press(tour(page).getByRole('button', { name: 'Start watching' }), mobile)
+  await press(tour(page).getByRole('button', { name: 'Maybe later, start watching' }), mobile)
   await expect(tour(page)).toHaveCount(0)
   await page.waitForTimeout(1500)
   await expectNoAds(page, 'just after the tour')
@@ -133,6 +138,19 @@ test('Skip closes it at once, counted as skipped; "Take the tour" in the menu or
   await expect(tour(page)).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(tour(page)).toHaveCount(0)
+})
+
+test('the tour’s "Sign up free": a full page load to /signup, no ad tab', async ({ page, context }, testInfo) => {
+  const mobile = testInfo.project.name === 'mobile'
+  await fakeApis(context)
+  const tabs: number[] = []
+  context.on('page', () => tabs.push(Date.now()))
+  await page.goto('/')
+  await expect(tour(page)).toBeVisible({ timeout: 15_000 })
+  for (let i = 0; i < 4; i++) await press(tour(page).getByRole('button', { name: 'Next' }), mobile)
+  await press(tour(page).getByRole('button', { name: 'Sign up free', exact: true }), mobile)
+  await page.waitForURL(/\/signup(\?|$)/)
+  expect(tabs).toEqual([])
 })
 
 test('signed in: no tour', async ({ page, context }) => {
@@ -196,7 +214,7 @@ test('TV mode: the tour shows, the remote moves through it, and it closes', asyn
   await expect(tour(page)).toBeVisible({ timeout: 15_000 })
   await expect(tour(page).getByRole('button', { name: 'Next' })).toBeFocused()
   await page.keyboard.press('Enter')
-  await expect(tour(page).getByRole('button', { name: 'Card 2: Short Dramas' })).toHaveAttribute('aria-current', 'step')
+  await expect(tour(page).getByRole('button', { name: 'Card 2: Movies & Series' })).toHaveAttribute('aria-current', 'step')
   await expect(page.getByRole('navigation', { name: 'Sections' })).toHaveCount(0)
   if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/tour-tv.png` })
   await page.keyboard.press('Escape')

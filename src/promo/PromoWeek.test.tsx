@@ -9,7 +9,7 @@ import { adsDisabled } from '../ads/directLink'
 import { loadMultitag } from '../ads/monetag'
 import { adLinkClicks } from '../test/ads'
 import { PROMO_DAY_KEY, promoTiming } from '../referral/copy'
-import { AdFreeCard, DailyPromoHost, RenewReminderHost } from '../referral/Invite'
+import { AdFreeCard, RenewReminderHost } from '../referral/Invite'
 import { isAdFreeNow, isServerAdFree, promoStateNow, resetReferralStatus, type ReferralStatus } from '../referral/status'
 import { pageLoad } from '../account/pages'
 import { PromoWeekBanner, PromoWeekEndedHost, PromoWeekWelcomeHost } from './PromoWeek'
@@ -132,7 +132,7 @@ describe('signed out', () => {
     expect(banner()).not.toBeInTheDocument()
   })
 
-  it('no popup; pauses the daily invite popup and the "Ads are back" card, and keeps ads for signed-out visitors', async () => {
+  it('no popup; pauses the "Ads are back" card, and keeps ads for signed-out visitors', async () => {
     resetReferralStatus(signedOut())
     localStorage.removeItem(PROMO_DAY_KEY)
     localStorage.removeItem('naijatr.ads.backNotice')
@@ -141,7 +141,7 @@ describe('signed out', () => {
     render(
       <>
         <PromoWeekBanner />
-        <DailyPromoHost />
+
         <AdsBackNotice />
       </>,
     )
@@ -251,7 +251,7 @@ describe('when the week ends', () => {
     resetReferralStatus({ goal: 5, signedIn: true, userId: 'u1', adFree: false, ownAdFree: false, promoAdFree: false, promo: ended, serverNow: Date.now() })
     const { unmount } = render(<PromoWeekEndedHost />)
     const notice = await screen.findByRole('dialog', { name: 'The free ad-free week has ended 🙏' })
-    expect(notice).toHaveTextContent('Keep NAIJA TR ad-free by inviting 5 friends or from ₦2,000.')
+    expect(notice).toHaveTextContent('Keep NAIJA TR ad-free from ₦2,000.')
     await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
     unmount()
     render(<PromoWeekEndedHost />)

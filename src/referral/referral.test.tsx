@@ -3,15 +3,14 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { resetAccount, setAccountForTests } from '../account/account'
 import { STORAGE_KEY } from '../account/client'
-import { cardAd, lagosDay } from '../ads/adManager'
+import { cardAd } from '../ads/adManager'
 import { AdsBackNotice } from '../ads/AdsBackNotice'
 import { adsDisabled } from '../ads/directLink'
 import { loadMultitag } from '../ads/monetag'
 import { adLinkClicks } from '../test/ads'
-import { invitePromos } from '../config/adFree'
 import { captureReferral, readRef, REF_TTL_MS } from './capture'
-import { PROMO_DAY_KEY, progressText, promoTiming, shareMessage } from './copy'
-import { ActivationNoticeHost, AdFreeCard, DailyPromoHost, GoAdFreeButton, InvitePage, InviteCard, RenewReminderHost } from './Invite'
+import { progressText, shareMessage } from './copy'
+import { ActivationNoticeHost, AdFreeCard, GoAdFreeButton, InvitePage, RenewReminderHost } from './Invite'
 import { adFreeReady, isAdFreeNow, refreshReferralStatus, resetReferralStatus } from './status'
 
 const AD_FREE = { goal: 5, signedIn: true, userId: 'u1', adFree: true, permanent: false, adFreeUntil: new Date(Date.now() + 86_400_000).toISOString(), rewards: 1 }
@@ -111,116 +110,38 @@ describe('invite links', () => {
   })
 })
 
-describe('promotion', () => {
-  const delay = { ...promoTiming }
-  beforeEach(() => {
-    localStorage.removeItem(PROMO_DAY_KEY)
-    promoTiming.delayMs = 0
-    promoTiming.pollMs = 20
-    invitePromos.enabled = true
-    setAccountForTests({ status: 'signedOut' })
-  })
-  afterEach(() => {
-    Object.assign(promoTiming, delay)
-    invitePromos.enabled = false
-  })
+describe('no invites (removed 2026-11-22)', () => {
+  beforeEach(() => setAccountForTests({ status: 'signedOut' }))
 
-  it('shows neither the home card nor the daily popup while they’re switched off (for now)', async () => {
-    invitePromos.enabled = false
-    render(
-      <>
-        <DailyPromoHost />
-        <InviteCard />
-        <GoAdFreeButton />
-      </>,
-    )
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(screen.queryByRole('complementary', { name: 'Invite friends' })).not.toBeInTheDocument()
-    // The header's "Go ad-free" stays.
+  it('the header keeps "Go ad-free" (buying it), for everyone but ad-free accounts', () => {
+    const { unmount } = render(<GoAdFreeButton />)
     expect(screen.getByRole('button', { name: /Go ad-free/ })).toBeInTheDocument()
-  })
-
-  const popup = () => screen.queryByRole('dialog', { name: /Want NAIJA TR ad-free/ })
-
-  it('shows the daily popup once per day per device', async () => {
-    const { unmount } = render(<DailyPromoHost />)
-    expect(await screen.findByRole('dialog', { name: /Want NAIJA TR ad-free/ })).toHaveTextContent(
-      '🚫 Want NAIJA TR ad-free?Invite 5 friends and get the ad-free version! 🏆 Bonus: invite the most people this week and win a mystery prize 🎁',
-    )
-    expect(screen.getByRole('button', { name: 'Create a free account to start inviting' })).toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Not now' }))
-    expect(popup()).not.toBeInTheDocument()
-    expect(localStorage.getItem(PROMO_DAY_KEY)).toBe(lagosDay(Date.now()))
     unmount()
-    // Same day, a new page: not again.
-    render(<DailyPromoHost />)
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(popup()).not.toBeInTheDocument()
-  })
-
-  it('shows again the next day', async () => {
-    localStorage.setItem(PROMO_DAY_KEY, lagosDay(Date.now() - 86_400_000))
-    render(<DailyPromoHost />)
-    expect(await screen.findByRole('dialog', { name: /Want NAIJA TR ad-free/ })).toBeInTheDocument()
-  })
-
-  it('says "Invite friends" when signed in', async () => {
-    setAccountForTests({ status: 'signedIn', user: { id: 'u1', email: 'a@b.c', passwordSet: true } })
-    resetReferralStatus({ goal: 5, signedIn: true, userId: 'u1', adFree: false, counted: 3 })
-    render(<DailyPromoHost />)
-    expect(await screen.findByRole('button', { name: 'Invite friends' })).toBeInTheDocument()
-  })
-
-  it('waits while a video is playing or another popup is open', async () => {
-    const frame = document.createElement('div')
-    frame.className = 'player__frame'
-    document.body.append(frame)
-    const dialog = document.createElement('div')
-    dialog.setAttribute('role', 'dialog')
-    render(<DailyPromoHost />)
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(popup()).not.toBeInTheDocument()
-    frame.remove()
-    document.body.append(dialog)
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(popup()).not.toBeInTheDocument()
-    expect(localStorage.getItem(PROMO_DAY_KEY)).toBeNull()
-    dialog.remove()
-    expect(await screen.findByRole('dialog', { name: /Want NAIJA TR ad-free/ })).toBeInTheDocument()
-  })
-
-  it('hides the popup, the header button and the home card for ad-free accounts', async () => {
     setAccountForTests({ status: 'signedIn', user: { id: 'u1', email: 'a@b.c', passwordSet: true } })
     resetReferralStatus(AD_FREE)
-    render(
-      <>
-        <DailyPromoHost />
-        <GoAdFreeButton />
-        <InviteCard />
-      </>,
-    )
-    await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(popup()).not.toBeInTheDocument()
+    render(<GoAdFreeButton />)
     expect(screen.queryByRole('button', { name: /Go ad-free/ })).not.toBeInTheDocument()
-    expect(screen.queryByRole('complementary', { name: 'Invite friends' })).not.toBeInTheDocument()
-  })
-
-  it('shows the header button and the home card to everyone else', () => {
-    render(
-      <>
-        <GoAdFreeButton />
-        <InviteCard />
-      </>,
-    )
-    expect(screen.getByRole('button', { name: /Go ad-free/ })).toBeInTheDocument()
-    expect(screen.getByRole('complementary', { name: 'Invite friends' })).toHaveTextContent('Want NAIJA TR ad-free? Invite 5 friends!')
   })
 
   it('shows nothing where accounts aren’t set up', () => {
     setAccountForTests({ status: 'disabled' })
     render(<GoAdFreeButton />)
     expect(screen.queryByRole('button', { name: /Go ad-free/ })).not.toBeInTheDocument()
+  })
+
+  it('nothing offers inviting friends: the Go ad-free page, the account card', () => {
+    setAccountForTests({ status: 'signedIn', user: { id: 'u1', email: 'a@b.c', passwordSet: true } })
+    const status = { goal: 5, signedIn: true, userId: 'u1', adFree: false, counted: 2, link: 'https://www.naijatr.com/r/ABC234' }
+    resetReferralStatus(status)
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(status))))
+    render(
+      <>
+        <InvitePage />
+        <AdFreeCard />
+      </>,
+    )
+    expect(document.body.textContent).not.toMatch(/invit/i)
+    expect(screen.getByRole('button', { name: '💳 Buy ad-free from ₦2,000' })).toBeInTheDocument()
   })
 })
 
@@ -229,13 +150,11 @@ describe('buying ad-free', () => {
   const notAdFree = { goal: 5, signedIn: true, userId: 'u1', adFree: false, counted: 2, link: 'https://www.naijatr.com/r/ABC234', code: 'ABC234' }
   const serve = (body: unknown) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body))))
 
-  it('offers "Buy ad-free" next to inviting, with the prices and a Telegram chat that says who it is', async () => {
+  it('the Go ad-free page: the prices and a Telegram chat that says who it is', async () => {
     setAccountForTests({ status: 'signedIn', user })
     resetReferralStatus(notAdFree)
     serve(notAdFree)
     render(<InvitePage />)
-    expect(screen.getByRole('button', { name: '🤝 Invite 5 friends (free)' })).toHaveAttribute('aria-pressed', 'true')
-    await userEvent.click(screen.getByRole('button', { name: '💳 Buy ad-free' }))
     expect(screen.getByText('🚫 Tired of ads? Get NAIJA TR AD-FREE! 🍿⚽')).toBeInTheDocument()
     expect(screen.getByText(/Watch movies, series, anime, K-drama & live football with no ads, no pop-ups, no interruptions 😎/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '✅ 1 Month: ₦2,000' })).toHaveAttribute('aria-checked', 'true')
@@ -251,7 +170,6 @@ describe('buying ad-free', () => {
   it('asks signed-out visitors to sign up first', async () => {
     setAccountForTests({ status: 'signedOut' })
     render(<InvitePage />)
-    await userEvent.click(screen.getByRole('button', { name: '💳 Buy ad-free' }))
     expect(screen.getByText('Create a free account first, so we can activate ad-free on it.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Chat on Telegram to buy' })).not.toBeInTheDocument()
@@ -276,12 +194,12 @@ describe('buying ad-free', () => {
     expect(screen.queryByRole('button', { name: /Buy ad-free from/ })).not.toBeInTheDocument()
   })
 
-  it('offers both ways on the account page when not ad-free', () => {
+  it('offers buying on the account page when not ad-free', () => {
     setAccountForTests({ status: 'signedIn', user })
     resetReferralStatus(notAdFree)
     serve(notAdFree)
     render(<AdFreeCard />)
-    expect(screen.getByRole('button', { name: /Invite 5 friends \(free\)/ })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /Invite/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '💳 Buy ad-free from ₦2,000' })).toBeInTheDocument()
   })
 

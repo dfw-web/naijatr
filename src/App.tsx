@@ -23,7 +23,7 @@ import { GreetingHost } from './components/Greeting'
 import { InstallAppHost } from './components/InstallApp'
 import { UpdateBar } from './components/UpdateBar'
 import { FeedbackHost } from './feedback/Feedback'
-import { ActivationNoticeHost, DailyPromoHost, InvitePage, InviteRulesPage, RenewReminderHost, UnlockNoticeHost } from './referral/Invite'
+import { ActivationNoticeHost, InvitePage, RenewReminderHost, UnlockNoticeHost } from './referral/Invite'
 import { hashForView, NAV_LINKS, type NavLink, type View, viewFromHash } from './navigation'
 import type { MediaItem } from './types/media'
 import { AccountPage, MyListPage, PrivacyPage } from './account/AccountPages'
@@ -166,7 +166,9 @@ function App() {
     window.location.assign(id === 'dramas' ? '/dramas' : '/football')
   }
   const exploreRef = useRef(explore)
-  exploreRef.current = explore
+  useEffect(() => {
+    exploreRef.current = explore
+  })
   // The tour's "Take me there" to Movies stays in the app (no page load).
   useEffect(
     () =>
@@ -211,10 +213,8 @@ function App() {
           <AccountPage />
         ) : page === 'privacy' ? (
           <PrivacyPage />
-        ) : page === 'invite' ? (
+        ) : page === 'invite' || page === 'invite/rules' ? (
           <InvitePage />
-        ) : page === 'invite/rules' ? (
-          <InviteRulesPage />
         ) : view === 'home' ? (
           <HomeView onSelect={setSelected} onBrowseTrending={() => handleNavigate(TRENDING_LINK)} onExplore={explore} />
         ) : (
@@ -253,8 +253,7 @@ function App() {
       {/* Optional accounts: the gentle reminders (at most weekly, never forced). Sign-in is on its own pages (AuthRoot). */}
       <SyncPromptHost />
       <PasswordReminderHost />
-      {/* Referrals: the daily "Go ad-free" popup (at most once a day) and the unlock notice. */}
-      <DailyPromoHost />
+      {/* An unlock from an invite link shared before invites were removed. */}
       <UnlockNoticeHost />
       {/* Paid ad-free: "active until…" after a grant, and the renew reminder in its last 3 days. */}
       <ActivationNoticeHost />
@@ -262,7 +261,7 @@ function App() {
       {/* The Free Ad-Free Week's messages (the daily popup and "Ads are back" wait while it's on). */}
       <PromoWeekWelcomeHost />
       <PromoWeekEndedHost />
-      {/* The 48-hour Premium welcome trial: the Play popup (signed out), the welcome and the "ended" messages. */}
+      {/* The Premium welcome trial (7 days): the Play popup (signed out), the welcome and the "ended" messages. */}
       <TrialPromptHost />
       <TrialWelcomeHost />
       <TrialEndedHost />

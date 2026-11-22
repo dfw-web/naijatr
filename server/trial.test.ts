@@ -111,10 +111,10 @@ function signUp(id: string, email: string, at: number) {
 }
 
 describe('the welcome trial: config', () => {
-  it('starts at PROMO_END, for 48 hours, on by default', () => {
-    expect(readTrialConfig({ PROMO_END })).toEqual({ enabled: true, start: END, hours: 48, promo: null })
+  it('starts at PROMO_END, for 7 days (168 hours), on by default', () => {
+    expect(readTrialConfig({ PROMO_END })).toEqual({ enabled: true, start: END, hours: 168, promo: null })
     expect(readTrialConfig({ PROMO_START, PROMO_END }).promo).toEqual({ start: Date.parse(PROMO_START), end: END })
-    expect(readTrialConfig({})).toMatchObject({ start: END, hours: 48 })
+    expect(readTrialConfig({})).toMatchObject({ start: END, hours: 168 })
     expect(readTrialConfig({ PROMO_END, TRIAL_ENABLED: 'false' }).enabled).toBe(false)
     expect(readTrialConfig({ PROMO_END, TRIAL_START: '2026-12-01T00:00:00+01:00', TRIAL_HOURS: '24' })).toMatchObject({ start: Date.parse('2026-12-01T00:00:00+01:00'), hours: 24 })
   })
@@ -288,13 +288,13 @@ describe('Premium (the crown)', () => {
   it('checkTrial says why not', () => {
     const config = readTrialConfig({ PROMO_END })
     const base = { config, now: AFTER, userId: 'u', email: 'u@gmail.com', createdAt: END + 1, emailConfirmedAt: END + 2, inboxFirstUser: null, inboxTaken: false, inboxTrialUser: null, deviceUsed: false }
-    expect(checkTrial(base)).toEqual({ ok: true, until: new Date(END + 2 + 48 * HOUR).toISOString() })
+    expect(checkTrial(base)).toEqual({ ok: true, until: new Date(END + 2 + 168 * HOUR).toISOString() })
     expect(checkTrial({ ...base, now: END })).toEqual({ ok: false, reason: 'not-started' })
     expect(checkTrial({ ...base, createdAt: END - 1 })).toEqual({ ok: false, reason: 'old-account' })
     // With the promo known: its sign-ups qualify during it, from PROMO_END.
     const withPromo = readTrialConfig({ PROMO_START, PROMO_END })
     const promoBase = { ...base, config: withPromo, now: DURING, createdAt: DURING - HOUR, emailConfirmedAt: DURING - HOUR }
-    expect(checkTrial(promoBase)).toEqual({ ok: true, until: new Date(END + 48 * HOUR).toISOString() })
+    expect(checkTrial(promoBase)).toEqual({ ok: true, until: new Date(END + 168 * HOUR).toISOString() })
     expect(checkTrial({ ...promoBase, now: AFTER, createdAt: Date.parse(PROMO_START) - 1 })).toEqual({ ok: false, reason: 'old-account' })
     expect(checkTrial({ ...promoBase, now: Date.parse(PROMO_START) - 1, createdAt: Date.parse(PROMO_START) - 2 })).toEqual({ ok: false, reason: 'not-started' })
     expect(checkTrial({ ...promoBase, config: readTrialConfig({ PROMO_START, PROMO_END, TRIAL_ENABLED: 'false' }) })).toEqual({ ok: false, reason: 'off' })

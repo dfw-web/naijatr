@@ -9,7 +9,7 @@ import { welcomePopupShown } from './welcomeStore'
 /**
  * The Play popup for signed-out visitors, once the welcome trial is on (after
  * the Free Ad-Free Week): "😩 Tired of ads? Sign up free and get 👑 Premium
- * (ad-free) for 2 days!" before the player opens. Never forced: "Continue
+ * (ad-free) for 7 days!" before the player opens. Never forced: "Continue
  * with ads" (or ✕) plays as usual. At most once a day per device, never over
  * another popup (it waits for the Telegram gate's Play instead), and never
  * with an ad on the same tap.

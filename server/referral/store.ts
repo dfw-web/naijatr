@@ -326,6 +326,9 @@ export interface TrialStats {
   welcomeSignupsPromo: number
   welcomeSignupsAfter: number
   welcomeSignupsToday: number
+  /** Accounts made from the first-visit tour's "Sign up free": all, and today's. */
+  tourSignups?: number
+  tourSignupsToday?: number
   /** Accounts Premium now through ad_free_until or the trial (not the promo, not AD_FREE_EMAILS). */
   premiumIds: string[]
 }
@@ -421,7 +424,7 @@ export function supabaseTrialStore(env: SupabaseEnv, fetchImpl: typeof fetch = f
       const day = q(new Date(dayStart).toISOString())
       const end = promoEnd !== null && Number.isFinite(promoEnd) ? q(new Date(promoEnd).toISOString()) : null
       const welcome = 'profiles?signup_source=eq.welcome-popup'
-      const [startedToday, active, playSignups, playSignupsToday, welcomeAll, welcomePromo, welcomeSignupsToday, premium] = await Promise.all([
+      const [startedToday, active, playSignups, playSignupsToday, welcomeAll, welcomePromo, welcomeSignupsToday, premium, tourSignups, tourSignupsToday] = await Promise.all([
         count(`welcome_trials?created_at=gte.${day}`),
         count(`welcome_trials?until=gt.${nowIso}`),
         count(`profiles?signup_source=eq.play-popup`),
@@ -430,6 +433,8 @@ export function supabaseTrialStore(env: SupabaseEnv, fetchImpl: typeof fetch = f
         end ? count(`${welcome}&created_at=lte.${end}`) : Promise.resolve(0),
         count(`${welcome}&created_at=gte.${day}`),
         rest<{ user_id: string }[]>(`profiles?select=user_id&or=(ad_free_until.gt.${nowIso},welcome_trial_until.gt.${nowIso})&limit=10000`),
+        count('profiles?signup_source=eq.tour'),
+        count(`profiles?signup_source=eq.tour&created_at=gte.${day}`),
       ])
       return {
         startedToday,
@@ -439,6 +444,8 @@ export function supabaseTrialStore(env: SupabaseEnv, fetchImpl: typeof fetch = f
         welcomeSignupsPromo: welcomePromo,
         welcomeSignupsAfter: welcomeAll - welcomePromo,
         welcomeSignupsToday,
+        tourSignups,
+        tourSignupsToday,
         premiumIds: premium.map((row) => row.user_id),
       }
     },

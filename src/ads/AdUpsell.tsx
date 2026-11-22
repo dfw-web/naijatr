@@ -1,7 +1,6 @@
 import { useEffect } from 'react'
 import { goToPage } from '../account/pages'
 import { FROM_PRICE, naira } from '../config/adFree'
-import { goalNow } from '../referral/status'
 import { closeUpsell, holdAdsThisTap, useUpsellOpen } from './adManager'
 import './AdsBackNotice.css'
 
@@ -25,7 +24,7 @@ export function AdUpsell() {
   return (
     <div className="ads-back ads-upsell" role="status">
       <p className="ads-back__text">
-        Too many ads? 😅 Go ad-free from {naira(FROM_PRICE)}, or invite {goalNow()} friends free{' '}
+        Too many ads? 😅 Go ad-free from {naira(FROM_PRICE)}{' '}
         <a
           href="/invite"
           className="ads-back__link"

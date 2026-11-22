@@ -1,7 +1,7 @@
 import { normalizeEmail } from './referral/rules.js'
 
 /**
- * The 48-hour Premium welcome trial: a brand-new account, with an inbox that
+ * The Premium welcome trial (7 days; was 48 hours until 2026-11-22): a brand-new account, with an inbox that
  * has never had an account here, is Premium (ad-free, Server 2, the crown)
  * for TRIAL_HOURS from the moment its email was confirmed. It only exists
  * after TRIAL_START, which is the end of the Free Ad-Free Week (PROMO_END)
@@ -10,7 +10,10 @@ import { normalizeEmail } from './referral/rules.js'
  * Sign-ups during the Free Ad-Free Week (PROMO_START to PROMO_END) qualify
  * too, the same way (a never-seen inbox, one per device), but their trial
  * starts when the promo ends: welcome_trial_until = PROMO_END + TRIAL_HOURS.
- * They're ad-free through the promo anyway, then Premium for 2 more days.
+ * They're ad-free through the promo anyway, then Premium for TRIAL_HOURS more.
+ *
+ * The length is stamped on each account when its trial starts
+ * (welcome_trial_until), so changing TRIAL_HOURS only changes new accounts'.
  *
  * Kept on profiles.welcome_trial_until (ad_free_until is never touched), and
  * once per inbox for good in welcome_trials (it isn't deleted with the
@@ -19,7 +22,7 @@ import { normalizeEmail } from './referral/rules.js'
 
 /** The Free Ad-Free Week's end, the trial's start when neither TRIAL_START nor PROMO_END is set. */
 export const DEFAULT_TRIAL_START = '2026-11-17T23:59:59+01:00'
-export const DEFAULT_TRIAL_HOURS = 48
+export const DEFAULT_TRIAL_HOURS = 7 * 24
 const HOUR_MS = 60 * 60 * 1000
 
 export interface TrialConfig {
@@ -58,10 +61,12 @@ export const trialLive = (config: TrialConfig, now: number) => config.enabled &&
 export interface TrialInfo {
   start: string
   live: boolean
+  /** How long a new account's trial lasts (TRIAL_HOURS), for the site's wording ("7 days"). */
+  hours: number
 }
 
 export const trialInfo = (config: TrialConfig, now: number): TrialInfo | null =>
-  config.enabled ? { start: new Date(config.start).toISOString(), live: trialLive(config, now) } : null
+  config.enabled ? { start: new Date(config.start).toISOString(), live: trialLive(config, now), hours: config.hours } : null
 
 export type TrialRefusal = 'off' | 'not-started' | 'old-account' | 'unconfirmed' | 'known-inbox' | 'inbox-had-trial' | 'device-had-trial'
 

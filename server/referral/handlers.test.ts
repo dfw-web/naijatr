@@ -59,7 +59,7 @@ async function invite(code: string, n: number, opts: { ip?: string; confirmed?: 
 
 describe('/api/referral/status: the ad-free check', () => {
   it('without a session: only the goal, never ad-free', async () => {
-    expect((await call(fake, 'status')).json).toEqual({ goal: 5, signedIn: false, adFree: false, premium: false, promo: null, trial: { start: '2026-11-17T22:59:59.000Z', live: false }, serverNow: NOW })
+    expect((await call(fake, 'status')).json).toEqual({ goal: 5, signedIn: false, adFree: false, premium: false, promo: null, trial: { start: '2026-11-17T22:59:59.000Z', live: false, hours: 168 }, serverNow: NOW })
   })
 
   it('refuses a forged token', async () => {
@@ -148,7 +148,7 @@ describe('the Free Ad-Free Week', () => {
       adFree: false,
       premium: false,
       promo: { start: '2026-11-10T23:00:00.000Z', end: END, state: 'active' },
-      trial: { start: END, live: false },
+      trial: { start: END, live: false, hours: 168 },
       serverNow: DURING,
     })
   })

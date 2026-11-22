@@ -148,7 +148,7 @@ describe('the welcome popup: wording', () => {
     expect(screen.getByText('NAIJA TR')).toBeInTheDocument()
     expect(screen.getByRole('heading', { name: '🎉 NAIJA TR is ad-free this week!' })).toBeInTheDocument()
     expect(
-      screen.getByText('Sign up free now and stay 👑 Premium (ad-free) for 2 extra days after the promo ends. Plus Continue Watching and My List on all your devices.'),
+      screen.getByText('Sign up free now and stay 👑 Premium (ad-free) for 7 days extra after the promo ends. Plus Continue Watching and My List on all your devices.'),
     ).toBeInTheDocument()
   })
 
@@ -156,7 +156,7 @@ describe('the welcome popup: wording', () => {
     await showPopup(signedOut('after'))
     expect(screen.getByRole('heading', { name: '😩 Tired of ads?' })).toBeInTheDocument()
     expect(
-      screen.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 2 days. Plus Continue Watching and My List on all your devices.'),
+      screen.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 7 days. Plus Continue Watching and My List on all your devices.'),
     ).toBeInTheDocument()
   })
 

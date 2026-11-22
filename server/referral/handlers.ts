@@ -179,7 +179,7 @@ export function premiumState(own: { adFree: boolean; until: string | null; perma
 }
 
 /** Popups whose "Sign up free" is counted on /admin/live (profiles.signup_source). */
-export const SIGNUP_SOURCES = ['play-popup', 'welcome-popup']
+export const SIGNUP_SOURCES = ['play-popup', 'welcome-popup', 'tour']
 
 const header = (req: IncomingMessage, name: string) => {
   const value = req.headers[name]
@@ -677,6 +677,8 @@ async function handlePremiumAdmin(env: ReferralEnv, req: IncomingMessage, res: S
     welcomeSignupsPromo: stats.welcomeSignupsPromo ?? 0,
     welcomeSignupsAfter: stats.welcomeSignupsAfter ?? 0,
     welcomeSignupsToday: stats.welcomeSignupsToday ?? 0,
+    tourSignups: stats.tourSignups ?? 0,
+    tourSignupsToday: stats.tourSignupsToday ?? 0,
     premiumUsers: ids.size,
   })
 }

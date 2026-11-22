@@ -4,7 +4,7 @@ import { isTvMode } from '../tv/tvMode'
 import { useHoldNotices } from '../ui/noticeQueue'
 import { holdAdsThisTap, useOverlayOpen } from './adManager'
 import { goToPage } from '../account/pages'
-import { goalNow, usePromoState } from '../referral/status'
+import { usePromoState } from '../referral/status'
 import { requestBuyOption } from '../referral/copy'
 import { FROM_PRICE, naira } from '../config/adFree'
 import '../referral/referral.css'
@@ -66,19 +66,7 @@ export function AdsBackNotice() {
   return (
     <div className="ads-back" role="status">
       <p className="ads-back__text">
-        📢 Ads are back on NAIJA TR to keep it free. Want it ad-free? Invite {goalNow()} friends 👉{' '}
-        <a
-          href="/invite"
-          className="ads-back__link"
-          onClick={(event) => {
-            event.preventDefault()
-            holdAdsThisTap()
-            setDue(false)
-            goToPage('invite')
-          }}
-        >
-          Learn more
-        </a>{' '}
+        📢 Ads are back on NAIJA TR to keep it free. Want it ad-free?{' '}
         <a
           href="/invite"
           className="ads-back__link"
@@ -90,7 +78,7 @@ export function AdsBackNotice() {
             goToPage('invite')
           }}
         >
-          …or buy ad-free from {naira(FROM_PRICE)}
+          Go ad-free from {naira(FROM_PRICE)}
         </a>
       </p>
       <button type="button" className="ads-back__ok" onClick={() => setDue(false)}>

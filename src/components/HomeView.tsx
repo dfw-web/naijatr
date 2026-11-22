@@ -13,7 +13,6 @@ import { Hero } from './Hero'
 import { MediaRow } from './MediaRow'
 import { StatusMessage } from './StatusMessage'
 import { TelegramBanner } from './Telegram'
-import { InviteCard } from '../referral/Invite'
 import { AdSlot } from '../tv/AdSlot'
 import { QrCode } from '../tv/QrCode'
 import { isTvMode } from '../tv/tvMode'
@@ -124,8 +123,6 @@ export function HomeView({ onSelect, onBrowseTrending, onExplore }: HomeViewProp
         {/* Short dramas opened on /dramas, with the episode the viewer is on (hidden while there are none). */}
         <DramaHistoryRow />
         <TelegramBanner />
-        {/* "Go ad-free: invite friends" (hidden for ad-free accounts and on TVs). */}
-        <InviteCard />
         {/* The personal rows load when this comes near the screen. */}
         <div ref={setSentinel} aria-hidden="true" />
         {cold && !taste.asked && !tv && <TastePicker />}

@@ -7,7 +7,7 @@ import { holdAdsThisTap, useAdOverlay } from '../ads/adManager'
 import { FROM_PRICE, naira } from '../config/adFree'
 import { isTvMode } from '../tv/tvMode'
 import { useHoldNotices } from '../ui/noticeQueue'
-import { goalNow, serverTime, useAdFree, usePromo, usePromoState, useReferralStatus } from '../referral/status'
+import { serverTime, useAdFree, usePromo, usePromoState, useReferralStatus } from '../referral/status'
 import '../referral/referral.css'
 import { markSeenBy, seenBy, useFreeMoment } from './freeMoment'
 import { countdownText, promoEndText } from './promoText'
@@ -191,7 +191,7 @@ export function PromoWeekEndedHost() {
           The free ad-free week has ended 🙏
         </p>
         <p className="promo__text">
-          Keep NAIJA TR ad-free by inviting {goalNow()} friends or from {naira(FROM_PRICE)}.
+          Keep NAIJA TR ad-free from {naira(FROM_PRICE)}.
         </p>
         <div className="promo__actions">
           <button

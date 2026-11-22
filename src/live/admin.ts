@@ -19,7 +19,7 @@ type AdEvent =
   | 'card' | 'play' | 'football' | 'search' | 'list' | 'episode' | 'server' | 'cooldown' | 'cap' | 'upsell'
   | 'multitag-302667' | 'multitag-302667-blocked' | 'multitag-306795' | 'multitag-306795-blocked'
   | 'welcome-shown' | 'welcome-signup' | 'welcome-login' | 'welcome-close'
-  | 'tour-shown' | 'tour-done' | 'tour-skip' | 'tour-replay'
+  | 'tour-shown' | 'tour-done' | 'tour-skip' | 'tour-replay' | 'tour-signup'
   | 'explore-movies' | 'explore-series' | 'explore-dramas' | 'explore-football' | 'explore-anime' | 'explore-kdrama' | 'explore-nollywood'
 
 type PlayerEvent = 'load' | 'nostart' | 'fallback' | 'limited'
@@ -658,7 +658,7 @@ function renderWelcome(ads: Record<AdEvent, number> | undefined) {
 /** The first-visit tour and the Explore tiles today (/api/live/ad counts). */
 function renderTour(ads: Record<AdEvent, number> | undefined) {
   const ids: [string, AdEvent][] = [
-    ['tour-shown', 'tour-shown'], ['tour-done', 'tour-done'], ['tour-skip', 'tour-skip'], ['tour-replay', 'tour-replay'],
+    ['tour-shown', 'tour-shown'], ['tour-done', 'tour-done'], ['tour-skip', 'tour-skip'], ['tour-replay', 'tour-replay'], ['tour-signup', 'tour-signup'],
     ['ex-movies', 'explore-movies'], ['ex-series', 'explore-series'], ['ex-dramas', 'explore-dramas'], ['ex-football', 'explore-football'],
     ['ex-anime', 'explore-anime'], ['ex-kdrama', 'explore-kdrama'], ['ex-nollywood', 'explore-nollywood'],
   ]
@@ -679,6 +679,8 @@ async function loadPremium() {
       welcomeSignupsPromo?: number
       welcomeSignupsAfter?: number
       welcomeSignupsToday?: number
+      tourSignups?: number
+      tourSignupsToday?: number
       trial?: { enabled: boolean; start: string; hours: number; live?: boolean }
       error?: string
     }
@@ -688,6 +690,7 @@ async function loadPremium() {
       $('pr-trials-active').textContent = String(body.activeTrials ?? 0)
       $('pr-play-signups').textContent = `${(body.playSignups ?? 0).toLocaleString()} (${body.playSignupsToday ?? 0} today)`
       $('wp-signups-promo').textContent = (body.welcomeSignupsPromo ?? 0).toLocaleString()
+      $('tour-signups').textContent = `${(body.tourSignups ?? 0).toLocaleString()} (${body.tourSignupsToday ?? 0} today)`
       $('wp-signups-after').textContent = (body.welcomeSignupsAfter ?? 0).toLocaleString()
       $('wp-note').textContent = `Sign-ups completed from the popup today: ${body.welcomeSignupsToday ?? 0}. A sign-up counts once its email is confirmed and the account opens the site. Today: since midnight, Lagos time.`
       const trial = body.trial

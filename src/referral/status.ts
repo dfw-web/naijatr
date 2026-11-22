@@ -51,7 +51,19 @@ export interface ReferralStatus {
 export interface TrialInfo {
   start: string
   live: boolean
+  /** A new account's trial length (TRIAL_HOURS); absent from an older server. */
+  hours?: number
 }
+
+/** The welcome trial's length in days, for the wording ("7 days"), from the server's TRIAL_HOURS. */
+export const DEFAULT_TRIAL_DAYS = 7
+export function trialDaysOf(status: { trial?: TrialInfo | null } | null | undefined): number {
+  const hours = status?.trial?.hours
+  return typeof hours === 'number' && hours > 0 ? Math.max(1, Math.round(hours / 24)) : DEFAULT_TRIAL_DAYS
+}
+
+/** "7 days", "1 day". */
+export const daysText = (days: number) => `${days} ${days === 1 ? 'day' : 'days'}`
 
 export interface PromoInfo {
   start: string

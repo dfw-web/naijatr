@@ -96,15 +96,24 @@ describe('the first-visit tour', () => {
     expect(adsAllowedNow()).toBe(true)
   })
 
-  it('Next goes through the four cards; the last one’s “Start watching” finishes it', async () => {
+  it('signed out: first the ads and 7 days ad-free (no button), then the site, then Sign up with its button', async () => {
     const { dialog } = await pageLoad()
-    const titles = ['Movies & Series', 'Short Dramas', 'Live Football', 'Your stuff']
+    const titles = ['Welcome to NAIJA TR', 'Movies & Series', 'Short Dramas', 'Live Football', 'Sign up free']
+    const first = within(dialog).getByRole('group', { name: '1 of 5: Welcome to NAIJA TR' })
+    expect(first).toHaveTextContent('NAIJA TR is free, with ads. Sign up free and get 7 days ad-free (👑 Premium).')
+    expect(within(first).queryByRole('button')).toBeNull()
     for (const [i, title] of titles.entries()) {
-      expect(within(dialog).getByRole('group', { name: `${i + 1} of 4: ${title}` })).toHaveAttribute('aria-hidden', 'false')
-      if (i < 3) await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+      expect(within(dialog).getByRole('group', { name: `${i + 1} of 5: ${title}` })).toHaveAttribute('aria-hidden', 'false')
+      if (i < 4) await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
     }
-    expect(within(dialog).getByRole('button', { name: 'Card 4: Your stuff' })).toHaveAttribute('aria-current', 'step')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Start watching' }))
+    const last = within(dialog).getByRole('group', { name: '5 of 5: Sign up free' })
+    expect(last).toHaveTextContent('7 days ad-free, plus My List and Continue Watching on all your devices.')
+    // An auth button: /signup as a full page load, counted under the tour (profiles.signup_source).
+    const signUp = within(last).getByRole('button', { name: 'Sign up free' })
+    expect(signUp).toHaveAttribute('data-auth-page', 'signup')
+    expect(signUp).toHaveAttribute('data-signup-source', 'tour')
+    expect(within(dialog).getByRole('button', { name: 'Card 5: Sign up free' })).toHaveAttribute('aria-current', 'step')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Maybe later, start watching' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     await flush()
     expect(beacons).toEqual(['tour-shown', 'tour-done'])
@@ -115,12 +124,12 @@ describe('the first-visit tour', () => {
     const card = dialog.querySelector('.tour__card')!
     fireEvent.pointerDown(card, { clientX: 300, clientY: 100 })
     fireEvent.pointerUp(card, { clientX: 200, clientY: 105 })
-    expect(within(dialog).getByRole('button', { name: 'Card 2: Short Dramas' })).toHaveAttribute('aria-current', 'step')
+    expect(within(dialog).getByRole('button', { name: 'Card 2: Movies & Series' })).toHaveAttribute('aria-current', 'step')
     fireEvent.pointerDown(card, { clientX: 100, clientY: 100 })
     fireEvent.pointerUp(card, { clientX: 220, clientY: 100 })
-    expect(within(dialog).getByRole('button', { name: 'Card 1: Movies & Series' })).toHaveAttribute('aria-current', 'step')
-    await userEvent.click(within(dialog).getByRole('button', { name: 'Card 3: Live Football' }))
-    expect(within(dialog).getByRole('group', { name: '3 of 4: Live Football' })).toHaveAttribute('aria-hidden', 'false')
+    expect(within(dialog).getByRole('button', { name: 'Card 1: Welcome to NAIJA TR' })).toHaveAttribute('aria-current', 'step')
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Card 4: Live Football' }))
+    expect(within(dialog).getByRole('group', { name: '4 of 5: Live Football' })).toHaveAttribute('aria-hidden', 'false')
   })
 
   it.each([
@@ -139,7 +148,8 @@ describe('the first-visit tour', () => {
     const go = vi.fn(() => true)
     const unregister = setTourNavigator(go)
     const { dialog } = await pageLoad()
-    await userEvent.click(within(within(dialog).getByRole('group', { name: '1 of 4: Movies & Series' })).getByRole('button', { name: 'Take me there →' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
+    await userEvent.click(within(within(dialog).getByRole('group', { name: '2 of 5: Movies & Series' })).getByRole('button', { name: 'Take me there →' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     await vi.waitFor(() => expect(go).toHaveBeenCalledWith('movies'))
     await flush()
@@ -171,6 +181,11 @@ describe('the first-visit tour', () => {
     render(<WelcomePopupHost />)
     act(() => replayTour())
     expect(screen.getByRole('dialog', { name: 'Welcome to NAIJA TR' })).toBeInTheDocument()
+    // Signed in: the four cards about the site, no sign-up.
+    expect(screen.getAllByRole('group', { hidden: true }).map((g) => g.getAttribute('aria-label'))).toEqual([
+      '1 of 4: Movies & Series', '2 of 4: Short Dramas', '3 of 4: Live Football', '4 of 4: Your stuff',
+    ])
+    expect(screen.queryByRole('button', { name: 'Sign up free' })).toBeNull()
     expect(adsAllowedNow()).toBe(false)
     fireEvent.click(screen.getByRole('button', { name: 'Skip' }))
     await flush()

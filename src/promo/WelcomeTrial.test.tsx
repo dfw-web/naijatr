@@ -177,7 +177,7 @@ describe('👑 the crown', () => {
 })
 
 describe('the welcome trial on this device', () => {
-  it('ends on time: ads back, Server 1, no crown, and "Your 2-day Premium has ended" once', async () => {
+  it('ends on time: ads back, Server 1, no crown, and "Your Premium welcome gift has ended" once', async () => {
     signIn()
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval', 'Date'] })
     const end = Date.now() + 10_000
@@ -191,7 +191,7 @@ describe('the welcome trial on this device', () => {
     expect(isServerAdFree()).toBe(true)
     expect(isAdFreeNow()).toBe(true)
     expect(crown()).not.toBeNull()
-    expect(screen.queryByText(/Your 2-day Premium has ended/)).toBeNull()
+    expect(screen.queryByText(/Your Premium welcome gift has ended/)).toBeNull()
     await act(async () => {
       vi.advanceTimersByTime(12_000)
     })
@@ -201,16 +201,16 @@ describe('the welcome trial on this device', () => {
     await act(async () => {
       vi.advanceTimersByTime(100)
     })
-    expect(screen.getByText('Your 2-day Premium has ended 🙏')).toBeInTheDocument()
-    expect(screen.getByText(/Stay ad-free by inviting 5 friends or from ₦2,000/)).toBeInTheDocument()
+    expect(screen.getByText('Your Premium welcome gift has ended 🙏')).toBeInTheDocument()
+    expect(screen.getByText(/Stay ad-free from ₦2,000/)).toBeInTheDocument()
     expect(localStorage.getItem('naijatr.trial.ended')).toContain('u1')
   })
 
-  it('says "🎉 Welcome! You\'re 👑 Premium (ad-free) for 2 days." once, with no timer', async () => {
+  it('says "🎉 Welcome! You\'re 👑 Premium (ad-free) for 7 days." once, with no timer', async () => {
     signIn()
     resetReferralStatus(trialUser())
     const { unmount } = render(<TrialWelcomeHost />)
-    const title = await screen.findByText("🎉 Welcome! You're 👑 Premium (ad-free) for 2 days.")
+    const title = await screen.findByText("🎉 Welcome! You're 👑 Premium (ad-free) for 7 days.")
     expect(title.closest('[role="dialog"]')?.textContent).not.toMatch(/\d+h|\d+m|left|until/i)
     await userEvent.click(screen.getByRole('button', { name: 'Enjoy 🍿' }))
     unmount()
@@ -233,7 +233,7 @@ describe('the welcome trial on this device', () => {
         <TrialWelcomeHost />
       </>,
     )
-    expect(await screen.findByText("🎉 You're in! Enjoy ad-free this week, plus 2 extra days of 👑 Premium after the promo.")).toBeInTheDocument()
+    expect(await screen.findByText("🎉 You're in! Enjoy ad-free this week, plus 7 days of 👑 Premium after the promo.")).toBeInTheDocument()
     expect(crown()).not.toBeNull()
     await userEvent.click(screen.getByRole('button', { name: 'Enjoy 🍿' }))
     unmount()
@@ -247,7 +247,7 @@ describe('the welcome trial on this device', () => {
     resetReferralStatus(base({ ...paid(), trialUntil: iso(Date.now() - HOUR) }))
     render(<TrialEndedHost />)
     await new Promise((r) => setTimeout(r, 60))
-    expect(screen.queryByText(/2-day Premium has ended/)).toBeNull()
+    expect(screen.queryByText(/Premium welcome gift has ended/)).toBeNull()
   })
 })
 
@@ -273,7 +273,7 @@ describe('the Play popup (signed out)', () => {
     const play = vi.fn()
     act(() => tap(() => playAfterTrialPrompt(play)))
     expect(play).not.toHaveBeenCalled()
-    expect(screen.getByRole('dialog')).toHaveTextContent('😩 Tired of ads?Sign up free and get 👑 Premium (ad-free) for 2 days!')
+    expect(screen.getByRole('dialog')).toHaveTextContent('😩 Tired of ads?Sign up free and get 👑 Premium (ad-free) for 7 days!')
     expect(screen.getByRole('dialog').textContent).not.toMatch(/server|premium player/i)
     await userEvent.click(screen.getByRole('button', { name: 'Continue with ads' }))
     expect(play).toHaveBeenCalledTimes(1)
