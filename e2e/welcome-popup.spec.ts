@@ -98,7 +98,7 @@ test.describe('the welcome popup', () => {
     await fakeApis(context, 'after')
     await page.goto('/')
     await expect(page.getByRole('heading', { name: '😩 Tired of ads?' })).toBeVisible()
-    await expect(page.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 2 days. Plus Continue Watching and My List on all your devices.')).toBeVisible()
+    await expect(page.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 7 days. Plus Continue Watching and My List on all your devices.')).toBeVisible()
     if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/welcome-${testInfo.project.name}-after.png` })
   })
 
