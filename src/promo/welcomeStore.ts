@@ -6,6 +6,7 @@ import { holdAdsThisTap, isPlaybackOpen, overlaysOpen } from '../ads/adManager'
 import { isDevHost } from '../ads/directLink'
 import { loadPromo, promoOn, serverStatusKnown, serverTime, type PromoInfo, type ReferralStatus } from '../referral/status'
 import { onSplashGone } from '../ui/splash'
+import { consumeTourNav, openTour, tourSeen } from './tourStore'
 
 /**
  * The welcome popup for signed-out visitors (WelcomePopup.tsx): on every
@@ -20,6 +21,11 @@ import { onSplashGone } from '../ui/splash'
  * (src/ads/adGate.ts). "Sign up free" and "Log in" are auth buttons
  * (src/ads/authGuard.ts): full page loads to /signup or /login, which never
  * load an ad script.
+ *
+ * The first-visit tour (tourStore.ts) comes first: a signed-out visitor's
+ * first ever page load shows the tour in the popup's place, and the popup
+ * waits for the next page load (none on the page a "Take me there" opens).
+ * Never both on one page load.
  */
 
 export const WELCOME_TIMING = {
@@ -43,7 +49,7 @@ const EXCLUDED = /^\/(login|signup|privacy|invite\/rules|auth(\/.*)?|admin(\/.*)
 /** Pages the popup may show on. */
 export const welcomePathAllowed = (pathname = window.location.pathname): boolean => !EXCLUDED.test(pathname) && !isNoAdScriptPath(pathname)
 
-type Phase = 'idle' | 'pending' | 'open' | 'closed' | 'skipped'
+type Phase = 'idle' | 'pending' | 'open' | 'closed' | 'skipped' | 'tour'
 let phase: Phase = 'idle'
 let timer: number | undefined
 const listeners = new Set<() => void>()
@@ -74,8 +80,10 @@ export function startWelcomePopup(): void {
   if (phase !== 'idle') return
   const account = accountStatusNow()
   if (!welcomePathAllowed() || account === 'disabled' || account === 'signedIn') return skip(0)
-  phase = 'pending'
   holdAds()
+  // Opened from the tour's "Take me there": the tour was just on screen, so no popup on this load.
+  if (consumeTourNav()) return skip(WELCOME_TIMING.adsAfterMs)
+  phase = 'pending'
   // The promo's times (and the server's clock), for the wording.
   loadPromo()
   let started = Date.now()
@@ -96,6 +104,13 @@ export function startWelcomePopup(): void {
     }
     // A player or another popup (the Play popup, the Telegram gate) got there first: not both.
     if (isPlaybackOpen() || overlaysOpen() > 0) return skip(WELCOME_TIMING.adsAfterMs)
+    // A first ever visit: the tour instead (it keeps the ads held until 3 s after it closes).
+    if (!tourSeen()) {
+      phase = 'tour'
+      emit()
+      openTour('first')
+      return
+    }
     phase = 'open'
     emit()
     reportWelcome('welcome-shown')
@@ -119,8 +134,19 @@ export function closeWelcomePopup(counted = true): void {
   releaseAds(WELCOME_TIMING.adsAfterMs)
 }
 
-/** Shown on this page load (open or closed since): the Play popup stays away. */
-export const welcomePopupShown = () => phase === 'open' || phase === 'closed'
+/** Shown on this page load (open or closed since), or the tour in its place: the Play popup stays away. */
+export const welcomePopupShown = () => phase === 'open' || phase === 'closed' || phase === 'tour'
+
+/** "Take the tour" (menu, footer): anyone, any time. A welcome popup still waiting gives way to it (not both). */
+export function replayTour(): void {
+  if (phase === 'pending') {
+    window.clearTimeout(timer)
+    phase = 'tour'
+    emit()
+  }
+  if (phase === 'open') closeWelcomePopup()
+  openTour('replay')
+}
 
 const subscribe = (listener: () => void) => {
   listeners.add(listener)

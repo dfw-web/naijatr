@@ -19,6 +19,8 @@ type AdEvent =
   | 'card' | 'play' | 'football' | 'search' | 'list' | 'episode' | 'server' | 'cooldown' | 'cap' | 'upsell'
   | 'multitag-302667' | 'multitag-302667-blocked' | 'multitag-306795' | 'multitag-306795-blocked'
   | 'welcome-shown' | 'welcome-signup' | 'welcome-login' | 'welcome-close'
+  | 'tour-shown' | 'tour-done' | 'tour-skip' | 'tour-replay'
+  | 'explore-movies' | 'explore-series' | 'explore-dramas' | 'explore-football' | 'explore-anime' | 'explore-kdrama' | 'explore-nollywood'
 
 type PlayerEvent = 'load' | 'nostart' | 'fallback' | 'limited'
 type PlayerCounts = Record<'nextstream' | 'embedmaster', Record<PlayerEvent, number>> & { calls: number }
@@ -162,6 +164,7 @@ async function render(count: LiveCount) {
   $('top').replaceChildren(...rows)
   renderAds(count.ads)
   renderWelcome(count.ads)
+  renderTour(count.ads)
   renderTags(count.ads, count.adTestStartedAt ?? null)
   renderServers(count.players, count.key)
   await renderProblems(count.problems)
@@ -649,6 +652,16 @@ async function loadSubtitles() {
 /** The welcome popup today (/api/live/ad counts). */
 function renderWelcome(ads: Record<AdEvent, number> | undefined) {
   const ids: [string, AdEvent][] = [['wp-shown', 'welcome-shown'], ['wp-signup', 'welcome-signup'], ['wp-login', 'welcome-login'], ['wp-close', 'welcome-close']]
+  for (const [id, event] of ids) $(id).textContent = ads ? String(ads[event] ?? 0) : '–'
+}
+
+/** The first-visit tour and the Explore tiles today (/api/live/ad counts). */
+function renderTour(ads: Record<AdEvent, number> | undefined) {
+  const ids: [string, AdEvent][] = [
+    ['tour-shown', 'tour-shown'], ['tour-done', 'tour-done'], ['tour-skip', 'tour-skip'], ['tour-replay', 'tour-replay'],
+    ['ex-movies', 'explore-movies'], ['ex-series', 'explore-series'], ['ex-dramas', 'explore-dramas'], ['ex-football', 'explore-football'],
+    ['ex-anime', 'explore-anime'], ['ex-kdrama', 'explore-kdrama'], ['ex-nollywood', 'explore-nollywood'],
+  ]
   for (const [id, event] of ids) $(id).textContent = ads ? String(ads[event] ?? 0) : '–'
 }
 

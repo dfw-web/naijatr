@@ -1,5 +1,8 @@
 import { expect, test, type BrowserContext, type Frame, type Locator, type Page } from '@playwright/test'
 
+// A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+
 /**
  * Our fullscreen (src/components/PlayerPanel.tsx, .player--fs): the video fills
  * the whole screen, the pickers / notes / bar are gone, the Exit and Skip

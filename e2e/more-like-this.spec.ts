@@ -1,5 +1,8 @@
 import { expect, test, type Locator, type Page } from '@playwright/test'
 
+// A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+
 /**
  * "More like this" (TMDB's recommendations) at the bottom of every film and
  * series page, on desktop and a phone, not only on TV: below the player and

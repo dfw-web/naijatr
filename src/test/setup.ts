@@ -1,5 +1,5 @@
 import '@testing-library/jest-dom/vitest'
-import { cleanup } from '@testing-library/react'
+import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { resetAdBreaks } from '../ads/adBreakStore'
 import { adClock, lagosDay, resetAdManager } from '../ads/adManager'
@@ -13,6 +13,11 @@ import { resetInstallApp } from '../installAppStore'
 import { resetTvAdBreaks } from '../tv/tvAdBreakStore'
 import { resetReferralStatus } from '../referral/status'
 import { PROMO_DAY_KEY } from '../referral/copy'
+import { resetTour } from '../promo/tourStore'
+import { resetNewBadges } from '../promo/newBadge'
+
+// findBy… waits up to 3 s (1 s by default): whole-page tests (App.test.tsx) run slowly when every file runs in parallel.
+configure({ asyncUtilTimeout: 3000 })
 import { installAuthGuard, resetAuthGuard } from '../ads/authGuard'
 import { pageLoad } from '../account/pages'
 
@@ -40,6 +45,8 @@ afterEach(() => {
   window.history.replaceState(null, '', '/')
   window.localStorage.clear()
   window.sessionStorage.clear()
+  resetTour()
+  resetNewBadges()
   resetAdBreaks()
   resetAdManager()
   adClock.now = () => Date.now()

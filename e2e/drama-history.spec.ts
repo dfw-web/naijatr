@@ -1,6 +1,9 @@
 import { expect, test } from '@playwright/test'
 import { DRAMA_ID, TITLE, USER_ID, account, closeWelcome, fakeApis, newPhone, press, watchTabs } from './dramaFakes'
 
+// A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+
 /**
  * "Your short dramas" (src/dramas/history.ts): opening a short drama saves it,
  * the "I'm on episode __" picker saves the episode, and the home page shows

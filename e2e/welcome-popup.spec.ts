@@ -1,5 +1,8 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
+// A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+
 /**
  * The welcome popup for signed-out visitors (src/promo/welcomeStore.ts), with
  * the real Monetag Multitag on the page once it may load: no ad of any kind

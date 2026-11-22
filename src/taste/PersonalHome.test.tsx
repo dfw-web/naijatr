@@ -30,7 +30,7 @@ function renderHome(listTmdb: CatalogProvider['listTmdb']) {
   const provider: CatalogProvider = { ...createLocalProvider({ latencyMs: 0 }), listTmdb }
   return render(
     <CatalogProviderContext.Provider value={provider}>
-      <HomeView onSelect={() => {}} onBrowseTrending={() => {}} />
+      <HomeView onSelect={() => {}} onBrowseTrending={() => {}} onExplore={() => {}} />
     </CatalogProviderContext.Provider>,
   )
 }

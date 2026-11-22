@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Menu, Search, X } from 'lucide-react'
+import { Menu, Search, Sparkles, X } from 'lucide-react'
 import { searchAd } from '../ads/adManager'
 import type { NavLink } from '../navigation'
 import type { MediaItem } from '../types/media'
@@ -10,6 +10,9 @@ import { SearchSuggestions } from './SearchSuggestions'
 import { SUGGESTIONS_ID, suggestionId, useSuggestions } from '../search/useSuggestions'
 import { TelegramHeaderLink, TelegramMenuLink } from './Telegram'
 import { GoAdFreeButton } from '../referral/Invite'
+import { NEW_SECTIONS, showNewBadges } from '../promo/newBadge'
+import { replayTour } from '../promo/welcomeStore'
+import { BottomNav } from './BottomNav'
 import './Navbar.css'
 
 interface NavbarProps {
@@ -73,7 +76,15 @@ export function Navbar({ links, activeId, query, onQueryChange, onNavigate, onSe
     onNavigate(link)
   }
 
+  const badges = showNewBadges()
+  const focusSearch = () => {
+    setIsMenuOpen(false)
+    window.scrollTo({ top: 0 })
+    headerRef.current?.querySelector<HTMLInputElement>('input[type="search"]')?.focus()
+  }
+
   return (
+    <>
     <header ref={headerRef} className={`navbar ${isScrolled || isMenuOpen ? 'navbar--solid' : ''}`}>
       <div className="navbar__inner">
         <button
@@ -100,13 +111,25 @@ export function Navbar({ links, activeId, query, onQueryChange, onNavigate, onSe
             <button
               key={link.id}
               type="button"
-              className={`navbar__link ${link.id === activeId ? 'navbar__link--active' : ''}`}
+              className={`navbar__link ${link.id === activeId ? 'navbar__link--active' : ''}${link.menuOnly ? ' navbar__link--menu-only' : ''}`}
               aria-current={link.id === activeId ? 'page' : undefined}
               onClick={() => navigate(link)}
             >
               {link.label}
+              {badges && NEW_SECTIONS.has(link.id) && <span className="new-badge" aria-hidden="true">New</span>}
             </button>
           ))}
+          <button
+            type="button"
+            className="navbar__link navbar__tour"
+            title="Take the tour"
+            onClick={() => {
+              setIsMenuOpen(false)
+              replayTour()
+            }}
+          >
+            <Sparkles aria-hidden="true" /> <span className="navbar__tour-label">Take the tour</span>
+          </button>
           <TelegramMenuLink />
         </nav>
 
@@ -199,5 +222,7 @@ export function Navbar({ links, activeId, query, onQueryChange, onNavigate, onSe
         <AccountMenu />
       </div>
     </header>
+    {!tv && <BottomNav links={links} activeId={activeId} onNavigate={navigate} onSearch={focusSearch} badges={badges} />}
+    </>
   )
 }

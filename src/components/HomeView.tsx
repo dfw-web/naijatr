@@ -6,6 +6,7 @@ import { freeMovieItems } from '../data/freeMovies'
 import { useHomeCatalog } from '../hooks/useCatalog'
 import type { MediaItem } from '../types/media'
 import { ContinueWatchingRow } from './ContinueWatchingRow'
+import { ExploreRow, type ExploreId } from './ExploreRow'
 import { WatchLaterRow } from './WatchLater'
 import { DramaHistoryRow } from './DramaHistoryRow'
 import { Hero } from './Hero'
@@ -26,6 +27,8 @@ import { TastePicker } from '../taste/TastePicker'
 interface HomeViewProps {
   onSelect: (item: MediaItem) => void
   onBrowseTrending: () => void
+  /** An Explore tile (Movies, Series, Anime…): App opens that page. */
+  onExplore: (id: ExploreId) => void
 }
 
 /** Placeholder rows shown while the homepage catalogue loads. */
@@ -49,7 +52,7 @@ interface Row {
   limit?: number
 }
 
-export function HomeView({ onSelect, onBrowseTrending }: HomeViewProps) {
+export function HomeView({ onSelect, onBrowseTrending, onExplore }: HomeViewProps) {
   const { state, retry } = useHomeCatalog()
   const tv = isTvMode()
   const taste = useTaste()
@@ -112,6 +115,8 @@ export function HomeView({ onSelect, onBrowseTrending }: HomeViewProps) {
         <Hero item={catalog?.featured ?? null} onViewDetails={onSelect} onBrowse={onBrowseTrending} />
       )}
       <div className={`app-rows ${catalog && !catalog.featured ? 'app-rows--no-hero' : ''}`}>
+        {/* Everything NAIJA TR has, right under the banner. */}
+        <ExploreRow onExplore={onExplore} />
         {/* What this device was watching (hidden until something is played). First in the rows, which overlap the hero's fade. */}
         <ContinueWatchingRow onSelect={onSelect} />
         {/* Titles saved with "Watch later" (hidden while there are none). */}

@@ -8,6 +8,8 @@ export interface NavLink {
   section?: string
   /** A separate section with its own page (e.g. /football), opened by path instead of view. */
   href?: string
+  /** Only in the phone/tablet menu (and the footer): the desktop header has no room. */
+  menuOnly?: boolean
 }
 
 export const NAV_LINKS: NavLink[] = [
@@ -17,6 +19,7 @@ export const NAV_LINKS: NavLink[] = [
   { id: 'recent', label: 'New & Recent', view: 'home', section: 'recent' },
   { id: 'football', label: 'Football', view: 'home', href: '/football' },
   { id: 'dramas', label: 'Short Dramas', view: 'home', href: '/dramas' },
+  { id: 'my-list', label: 'My List', view: 'home', href: '/my-list', menuOnly: true },
 ]
 
 /** Views live in the URL hash (#/movies, #/series) so Back and deep links work. */

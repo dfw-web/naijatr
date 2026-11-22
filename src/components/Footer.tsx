@@ -3,6 +3,7 @@ import { isTmdbEnabled } from '../data/provider'
 import type { NavLink } from '../navigation'
 import { TelegramFooter } from './Telegram'
 import { ResetRecommendations } from '../taste/ResetRecommendations'
+import { replayTour } from '../promo/welcomeStore'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -41,6 +42,11 @@ export function Footer({ links, onNavigate, onBackToTop }: FooterProps) {
                 </button>
               </li>
             ))}
+            <li>
+              <button type="button" onClick={() => replayTour()}>
+                Take the tour
+              </button>
+            </li>
           </ul>
         </nav>
 

@@ -10,6 +10,7 @@ import { MULTITAG } from '../config/ads'
 import { resetReferralStatus, type ReferralStatus } from '../referral/status'
 import { playAfterTrialPrompt, resetTrialPrompt, trialPromptDue } from './trialPrompt'
 import { WelcomePopupHost } from './WelcomePopup'
+import { resetTour } from './tourStore'
 import { resetWelcomePopup, startWelcomePopup, WELCOME_TIMING, welcomePathAllowed, welcomePopupShown } from './welcomeStore'
 
 const HOUR = 3_600_000
@@ -38,10 +39,13 @@ beforeEach(() => {
   vi.stubGlobal('fetch', vi.fn(() => Promise.reject(new Error('no network in tests'))))
   setAccountForTests({ status: 'signedOut', user: null })
   vi.mocked(pageLoad.assign).mockClear()
+  // A returning visitor: the first-visit tour (tour.test.tsx) is behind them.
+  localStorage.setItem('naijatr.tour.seen', '1')
 })
 afterEach(() => {
   Object.assign(WELCOME_TIMING, timing)
   resetWelcomePopup()
+  resetTour()
   resetAdGate()
   resetAccount()
   resetTrialPrompt()

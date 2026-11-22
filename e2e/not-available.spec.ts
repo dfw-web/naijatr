@@ -1,5 +1,8 @@
 import { expect, test, type BrowserContext, type Frame, type Locator, type Page } from '@playwright/test'
 
+// A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+
 /**
  * "No server found" (src/components/NotAvailable.tsx): a title on none of
  * the servers. In a real browser on desktop, a phone and TV mode, with the

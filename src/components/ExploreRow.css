@@ -1,0 +1,223 @@
+/* The home page's Explore tiles (ExploreRow.tsx). */
+
+.explore {
+  position: relative;
+  z-index: 2;
+  padding: 0 var(--gutter);
+  margin: 0 auto 1.75rem;
+  max-width: var(--max-width);
+}
+
+.explore__title {
+  margin: 0 0 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.explore__tiles {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 0.85rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.explore__tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 0.15rem;
+  width: 100%;
+  min-height: 7.5rem;
+  padding: 0.85rem 0.9rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 14px;
+  color: #fff;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s ease,
+    filter 0.2s ease;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* A soft shine across the top. */
+.explore__tile::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.18), transparent 45%);
+  pointer-events: none;
+}
+
+.explore__tile:hover,
+.explore__tile:focus-visible {
+  transform: translateY(-4px) scale(1.02);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.5);
+  filter: brightness(1.08);
+}
+
+.explore__tile:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+}
+
+.explore__tile:active {
+  transform: scale(0.97);
+}
+
+.explore__tile--movies {
+  background: linear-gradient(135deg, #e50914, #7a0510);
+}
+.explore__tile--series {
+  background: linear-gradient(135deg, #6a3df0, #2a1470);
+}
+.explore__tile--dramas {
+  background: linear-gradient(135deg, #ff4f8b, #8f1446);
+}
+.explore__tile--football {
+  background: linear-gradient(135deg, #12a150, #0a4d2a);
+}
+.explore__tile--anime {
+  background: linear-gradient(135deg, #ff8a00, #b03a00);
+}
+.explore__tile--kdrama {
+  background: linear-gradient(135deg, #e84393, #5b2a86);
+}
+.explore__tile--nollywood {
+  background: linear-gradient(135deg, #008751, #0b3d2a);
+}
+
+.explore__emoji {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.65rem;
+  font-size: 2.1rem;
+  line-height: 1;
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.35));
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.explore__flag {
+  display: block;
+  width: 2.3rem;
+  height: auto;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.5);
+}
+
+.explore__tile:hover .explore__emoji,
+.explore__tile:focus-visible .explore__emoji {
+  transform: scale(1.15) rotate(-6deg);
+}
+
+.explore__label {
+  font-size: 1.02rem;
+  font-weight: 800;
+  line-height: 1.2;
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.35);
+}
+
+.explore__label .new-badge {
+  background: #fff;
+  color: var(--accent);
+}
+
+.explore__note {
+  font-size: 0.76rem;
+  font-weight: 500;
+  opacity: 0.88;
+}
+
+.explore__live {
+  position: absolute;
+  top: 0.6rem;
+  left: 0.7rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.explore__live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff2d2d;
+  box-shadow: 0 0 0 0 rgba(255, 45, 45, 0.7);
+  animation: explore-pulse 1.4s ease-out infinite;
+}
+
+@keyframes explore-pulse {
+  70% {
+    box-shadow: 0 0 0 7px rgba(255, 45, 45, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(255, 45, 45, 0);
+  }
+}
+
+/* Tablets: two rows. */
+@media (max-width: 1100px) {
+  .explore__tiles {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+/* Phones: one row that scrolls sideways. */
+@media (max-width: 767px) {
+  .explore {
+    padding: 0;
+  }
+
+  .explore__title {
+    padding: 0 var(--gutter);
+  }
+
+  .explore__tiles {
+    display: flex;
+    gap: 0.65rem;
+    padding: 0.25rem var(--gutter) 0.6rem;
+    overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding: 0 var(--gutter);
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .explore__tiles::-webkit-scrollbar {
+    display: none;
+  }
+
+  .explore__tiles > li {
+    flex: 0 0 8.4rem;
+    scroll-snap-align: start;
+  }
+
+  .explore__tile {
+    min-height: 6.6rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .explore__tile,
+  .explore__emoji {
+    transition: none;
+  }
+
+  .explore__live-dot {
+    animation: none;
+  }
+}

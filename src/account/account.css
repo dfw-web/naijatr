@@ -272,7 +272,7 @@
 .sync-prompt {
   position: fixed;
   right: 1rem;
-  bottom: calc(1rem + env(safe-area-inset-bottom));
+  bottom: calc(calc(1rem + env(safe-area-inset-bottom)) + var(--bottom-nav-h, 0px));
   left: 1rem;
   z-index: 1040;
   display: grid;

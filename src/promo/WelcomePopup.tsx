@@ -6,6 +6,7 @@ import { useDismiss } from '../ui/useDismiss'
 import { useHoldNotices } from '../ui/noticeQueue'
 import { useReferralStatus } from '../referral/status'
 import { closeWelcomePopup, reportWelcome, useWelcomePopupOpen, welcomeWording } from './welcomeStore'
+import { TourHost } from './Tour'
 import './WelcomePopup.css'
 
 /** The source a sign-up from this popup is counted under (profiles.signup_source, /admin/live). */
@@ -21,6 +22,16 @@ const noAd = { [NO_AD_ATTR]: '' }
  * /login (?next= this page).
  */
 export function WelcomePopupHost() {
+  return (
+    <>
+      {/* The first-visit tour shows in the popup's place on a first visit, and on "Take the tour". */}
+      <TourHost />
+      <WelcomePopup />
+    </>
+  )
+}
+
+function WelcomePopup() {
   const open = useWelcomePopupOpen()
   const account = useAccount()
   const status = useReferralStatus()

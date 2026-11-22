@@ -1,7 +1,7 @@
 .fallback-notice {
   position: fixed;
   left: 50%;
-  bottom: 1.25rem;
+  bottom: calc(1.25rem + var(--bottom-nav-h, 0px));
   z-index: 60;
   display: flex;
   align-items: center;

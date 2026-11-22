@@ -4,7 +4,7 @@
 .feedback-fab {
   position: fixed;
   right: max(1rem, env(safe-area-inset-right));
-  bottom: max(1rem, env(safe-area-inset-bottom));
+  bottom: calc(max(1rem, env(safe-area-inset-bottom)) + var(--bottom-nav-h, 0px));
   z-index: 80;
   display: inline-flex;
   align-items: center;

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
 import { AdsBackNotice } from './ads/AdsBackNotice'
 import { AdUpsell } from './ads/AdUpsell'
@@ -11,6 +11,8 @@ import { DetailsModal } from './components/DetailsModal'
 import { FallbackNotice } from './components/FallbackNotice'
 import { Footer } from './components/Footer'
 import { HomeView } from './components/HomeView'
+import type { ExploreId } from './components/ExploreRow'
+import { setTourNavigator } from './promo/tourStore'
 import { Navbar } from './components/Navbar'
 import { SearchResults } from './components/SearchResults'
 import { DEFAULT_FILTERS, hasNarrowingFilters } from './config/discoverFilters'
@@ -151,7 +153,32 @@ function App() {
     setSelected(null)
   }, [])
 
-  const activeId = isSearching && !isFilteredSearch ? null : page ? null : view
+  // An Explore tile: its page, already filtered (Anime, K-Drama, Nollywood); Short Dramas and Football are their own pages.
+  const explore = (id: ExploreId) => {
+    const go = (viewId: 'movies' | 'series', filters?: Partial<typeof DEFAULT_FILTERS>) => {
+      handleNavigate(NAV_LINKS.find((link) => link.id === viewId)!)
+      if (filters) setFilters({ ...DEFAULT_FILTERS, ...filters })
+    }
+    if (id === 'movies' || id === 'series') return go(id)
+    if (id === 'anime') return go('series', { categories: ['anime'] })
+    if (id === 'kdrama') return go('series', { industries: ['korean'] })
+    if (id === 'nollywood') return go('movies', { industries: ['nollywood'] })
+    window.location.assign(id === 'dramas' ? '/dramas' : '/football')
+  }
+  const exploreRef = useRef(explore)
+  exploreRef.current = explore
+  // The tour's "Take me there" to Movies stays in the app (no page load).
+  useEffect(
+    () =>
+      setTourNavigator((target) => {
+        if (target !== 'movies') return false
+        exploreRef.current('movies')
+        return true
+      }),
+    [],
+  )
+
+  const activeId = isSearching && !isFilteredSearch ? null : page === 'my-list' ? 'my-list' : page ? null : view
 
   return (
     <>
@@ -189,7 +216,7 @@ function App() {
         ) : page === 'invite/rules' ? (
           <InviteRulesPage />
         ) : view === 'home' ? (
-          <HomeView onSelect={setSelected} onBrowseTrending={() => handleNavigate(TRENDING_LINK)} />
+          <HomeView onSelect={setSelected} onBrowseTrending={() => handleNavigate(TRENDING_LINK)} onExplore={explore} />
         ) : (
           <BrowseView
             key={view}

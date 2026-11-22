@@ -64,6 +64,9 @@ export const AD_EVENTS = [
   'multitag-302667', 'multitag-302667-blocked', 'multitag-306795', 'multitag-306795-blocked',
   // The welcome popup for signed-out visitors (src/promo/welcomeStore.ts).
   'welcome-shown', 'welcome-signup', 'welcome-login', 'welcome-close',
+  // The first-visit tour (src/promo/tourStore.ts) and the home page's Explore tiles (src/components/ExploreRow.tsx).
+  'tour-shown', 'tour-done', 'tour-skip', 'tour-replay',
+  'explore-movies', 'explore-series', 'explore-dramas', 'explore-football', 'explore-anime', 'explore-kdrama', 'explore-nollywood',
 ] as const
 /** Set the first time the second Multitag loads. */
 const AD_TEST_KEY = 'ads:test:306795'

@@ -320,3 +320,83 @@
     min-width: 0;
   }
 }
+
+/* My List: in the phone/tablet menu only (the desktop header has no room; it's in the footer). */
+.navbar__link--menu-only {
+  display: none;
+}
+
+/* "Take the tour": a small ✨ in the desktop header (its name in the tooltip), with its label in the phone/tablet menu. */
+.navbar__tour {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.navbar__tour svg {
+  width: 1.1em;
+  height: 1.1em;
+  color: var(--gold);
+}
+
+@media (min-width: 1024px) {
+  .navbar__tour-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 1023px) {
+  .navbar__links--open .navbar__link--menu-only {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+}
+
+/* Laptops: the ✨ tour button costs room in a full header; links a little closer, the ✨ tight to them. */
+@media (min-width: 1024px) and (max-width: 1400px) {
+  .navbar__links {
+    gap: 0.75rem;
+  }
+
+  .navbar__tour {
+    margin-left: -0.2rem;
+  }
+}
+
+/* Desktop: a link's name (and its NEW badge) on one line. */
+@media (min-width: 1024px) {
+  .navbar__link {
+    white-space: nowrap;
+  }
+}
+
+/* Desktop header: NEW sits small above the link's corner, taking no room in the row. */
+@media (min-width: 1024px) {
+  .navbar__link .new-badge {
+    position: absolute;
+    top: -0.45rem;
+    right: -0.85rem;
+    margin: 0;
+    padding: 0 3px;
+    font-size: 0.5rem;
+    line-height: 1.4;
+    pointer-events: none;
+  }
+}
+
+/* Just above laptop widths (1401–1599 px): the full Telegram button, so a little less space between items. */
+@media (min-width: 1401px) and (max-width: 1599px) {
+  .navbar__inner {
+    gap: 1.25rem;
+  }
+
+  .navbar__links {
+    gap: 1.1rem;
+  }
+}
