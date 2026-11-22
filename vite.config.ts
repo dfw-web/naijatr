@@ -224,6 +224,8 @@ export default defineConfig(({ mode }) => {
       __DOWNLOAD_ENABLED__: JSON.stringify(downloads),
       // The second Monetag Multitag (src/config/ads.ts): on unless MULTITAG_2_ENABLED=false.
       __MULTITAG_2_ENABLED__: JSON.stringify(env.MULTITAG_2_ENABLED?.trim().toLowerCase() !== 'false'),
+      // Our subtitles' UI (src/config/subtitles.ts): the server's SUBTITLES_ENABLED switch; on in tests.
+      __SUBTITLES_ENABLED__: JSON.stringify(mode === 'test' || env.SUBTITLES_ENABLED?.trim().toLowerCase() === 'true'),
     },
     // Smart TVs run old Chromium (2019+ Samsung/LG: Chromium 64-94), so the
     // bundle is compiled down for them; src/tv/polyfills.ts fills the APIs.

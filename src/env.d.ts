@@ -10,3 +10,6 @@ declare const __DOWNLOAD_ENABLED__: { movie: boolean; tv: boolean }
 
 /** The second Monetag Multitag is on (MULTITAG_2_ENABLED isn't "false"). Defined in vite.config.ts. */
 declare const __MULTITAG_2_ENABLED__: boolean
+
+/** Our own subtitles are on (SUBTITLES_ENABLED=true; always on in tests). Defined in vite.config.ts. */
+declare const __SUBTITLES_ENABLED__: boolean

@@ -420,5 +420,88 @@ describe('PlayerPanel', () => {
       expect(section).not.toHaveClass('player--fill')
       expect(screen.getByTitle('Fight Club player')).toBeInTheDocument()
     })
+
+    it('in fullscreen shows only the video and floating Exit / Skip buttons, which hide when idle', async () => {
+      const frame = await watch('1')
+      const section = screen.getByRole('region', { name: 'Watch' })
+      vi.useFakeTimers()
+      try {
+        fireEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
+        expect(section).toHaveClass('player--fs')
+        // My List and Close player are gone; Exit and Skip float over the video.
+        expect(screen.queryByRole('button', { name: /Close player/ })).not.toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Exit fullscreen' }).closest('.player__fs')).not.toBeNull()
+        expect(screen.getByRole('button', { name: 'Skip to S1 E2' }).closest('.player__fs')).not.toBeNull()
+        expect(section).not.toHaveClass('player--idle')
+        act(() => void vi.advanceTimersByTime(3_000))
+        expect(section).toHaveClass('player--idle')
+        // A mouse move brings them back for another 3 seconds.
+        fireEvent.pointerMove(section)
+        expect(section).not.toHaveClass('player--idle')
+        act(() => void vi.advanceTimersByTime(3_000))
+        expect(section).toHaveClass('player--idle')
+        // Paused: they stay up.
+        post(frame, 'pause')
+        act(() => void vi.advanceTimersByTime(10_000))
+        expect(section).not.toHaveClass('player--idle')
+        post(frame, 'play')
+        act(() => void vi.advanceTimersByTime(3_000))
+        expect(section).toHaveClass('player--idle')
+        // The last minute: Skip shows by itself.
+        expect(section).not.toHaveClass('player--near-end')
+        post(frame, 'duration', 2_600)
+        post(frame, 'time', 2_545)
+        expect(section).toHaveClass('player--near-end')
+        // A double-click leaves fullscreen, back to the normal layout.
+        fireEvent.doubleClick(section)
+        expect(section).not.toHaveClass('player--fs')
+        expect(section).not.toHaveClass('player--fill')
+        expect(screen.getByRole('button', { name: /Close player/ })).toBeInTheDocument()
+        expect(screen.getByRole('button', { name: 'Fullscreen' })).toBeInTheDocument()
+      } finally {
+        vi.useRealTimers()
+      }
+    })
+
+    it('turns phones to landscape in fullscreen and back on exit', async () => {
+      const doc = document as Document & { fullscreenEnabled: boolean; fullscreenElement: Element | null }
+      let current: Element | null = null
+      Object.defineProperty(document, 'fullscreenEnabled', { configurable: true, value: true })
+      Object.defineProperty(document, 'fullscreenElement', { configurable: true, get: () => current })
+      const change = (el: Element | null) => {
+        current = el
+        document.dispatchEvent(new Event('fullscreenchange'))
+      }
+      const lock = vi.fn(() => Promise.resolve())
+      const unlock = vi.fn()
+      const realOrientation = Object.getOwnPropertyDescriptor(window.screen, 'orientation')
+      Object.defineProperty(window.screen, 'orientation', { configurable: true, value: { lock, unlock } })
+      const { requestFullscreen } = HTMLElement.prototype
+      const { exitFullscreen } = document
+      HTMLElement.prototype.requestFullscreen = vi.fn(function (this: Element) {
+        change(this)
+        return Promise.resolve()
+      })
+      document.exitFullscreen = vi.fn(() => {
+        change(null)
+        return Promise.resolve()
+      })
+      try {
+        await watch('1')
+        await userEvent.click(screen.getByRole('button', { name: 'Fullscreen' }))
+        expect(lock).toHaveBeenCalledWith('landscape')
+        expect(screen.getByRole('region', { name: 'Watch' })).toHaveClass('player--fs')
+        await userEvent.click(screen.getByRole('button', { name: 'Exit fullscreen' }))
+        expect(unlock).toHaveBeenCalled()
+        expect(screen.getByRole('region', { name: 'Watch' })).not.toHaveClass('player--fs')
+      } finally {
+        HTMLElement.prototype.requestFullscreen = requestFullscreen
+        document.exitFullscreen = exitFullscreen
+        delete (document as Partial<typeof doc>).fullscreenEnabled
+        delete (document as Partial<typeof doc>).fullscreenElement
+        if (realOrientation) Object.defineProperty(window.screen, 'orientation', realOrientation)
+        else delete (window.screen as { orientation?: unknown }).orientation
+      }
+    })
   })
 })

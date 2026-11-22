@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   AlertTriangle,
   Captions,
@@ -19,7 +19,9 @@ import {
   exitFullscreen,
   fullscreenElement,
   fullscreenSupported,
+  lockLandscape,
   onFullscreenChange,
+  unlockOrientation,
 } from '../tv/fullscreen'
 import { QrCode } from '../tv/QrCode'
 import { playAfterGate } from '../gate/gateStore'
@@ -53,6 +55,7 @@ import { reportPlaying } from '../live/titleRequests'
 import { episodeAd, QUIET_ADS_ATTR, serverAd } from '../ads/adManager'
 import { SubtitleMenu, SubtitleOverlay, usePlayerSubtitles } from '../subtitles/PlayerSubtitles'
 import type { SubtitleTarget } from '../subtitles/subtitles'
+import { SUBTITLES_ON } from '../config/subtitles'
 import './PlayerPanel.css'
 
 export interface PlaybackAvailability {
@@ -116,6 +119,10 @@ const HOW_TO_DOWNLOAD_POSTER = '/videos/how-to-download.jpg'
  * back: play, pause, seek (seconds), volume (0-100), mute, unmute, fullscreen.
  */
 const PLAYER_EVENTS = 'embedmaster_player'
+/** Fullscreen: our floating buttons hide after this long with no mouse move or tap. */
+const FS_CONTROLS_HIDE_MS = 3000
+/** Fullscreen: "Skip to next episode" shows by itself in an episode's last minute. */
+const SKIP_SHOWS_LAST_S = 60
 const PLAYER_COMMANDS = 'embedmaster_player_command'
 
 /** Sends a command to the player window `ev` came from, at its own origin. */
@@ -553,16 +560,33 @@ export function PlayerPanel({
     }
   }, [controllable])
 
-  // Fullscreen covers the whole player section, so the Skip and Close buttons stay
-  // on screen. Where only videos can go fullscreen (iPhone), the section fills the
-  // window instead.
+  // Our fullscreen: the player section goes fullscreen (EmbedMaster's own button
+  // doesn't work on laptops and Android). The video fills the screen and our
+  // Skip / Exit buttons float over it, hiding when idle. Where only videos can go
+  // fullscreen (iPhone), the section fills the window instead ("fake fullscreen").
+  // Phones turn to landscape while in it (Android; ignored elsewhere).
   const [isFullscreen, setIsFullscreen] = useState(false)
   const [filling, setFilling] = useState(false)
+  const lockedRef = useRef(false)
   useEffect(
     () =>
-      onFullscreenChange(() =>
-        setIsFullscreen(Boolean(sectionRef.current) && fullscreenElement() === sectionRef.current),
-      ),
+      onFullscreenChange(() => {
+        const on = Boolean(sectionRef.current) && fullscreenElement() === sectionRef.current
+        setIsFullscreen(on)
+        if (on && !lockedRef.current) {
+          lockedRef.current = true
+          lockLandscape()
+        } else if (!on && lockedRef.current) {
+          lockedRef.current = false
+          unlockOrientation()
+        }
+      }),
+    [],
+  )
+  useEffect(
+    () => () => {
+      if (lockedRef.current) unlockOrientation()
+    },
     [],
   )
   useEffect(() => {
@@ -579,9 +603,114 @@ export function PlayerPanel({
   const toggleFullscreen = () => {
     if (filling) return setFilling(false)
     if (isFullscreen) return exitFullscreen()
-    if (fullscreenSupported()) enterFullscreen(sectionRef.current)
+    if (!tv) saveScrolls()
+    if (fullscreenSupported()) void enterFullscreen(sectionRef.current)
     else setFilling(true)
   }
+  // TV keeps its own fullscreen (tv.css): pickers and Close reachable with the remote.
+  const fsOn = !tv && (isFullscreen || (filling && !unavailable))
+
+  // The floating buttons: up for 3s when fullscreen starts, on a mouse move or
+  // tap, and while the video is paused; then hidden (with the cursor). Moves and
+  // taps on the video itself stay inside the player's frame: a first click or tap
+  // into it is seen (the page loses focus), and the player's pause and play.
+  const [controlsShown, setControlsShown] = useState(true)
+  const hideTimerRef = useRef<number | undefined>(undefined)
+  const videoPausedRef = useRef(false)
+  const pokeControls = useCallback(() => {
+    setControlsShown(true)
+    window.clearTimeout(hideTimerRef.current)
+    if (videoPausedRef.current) return
+    hideTimerRef.current = window.setTimeout(() => setControlsShown(false), FS_CONTROLS_HIDE_MS)
+  }, [])
+  useEffect(() => {
+    if (!fsOn) return
+    videoPausedRef.current = false
+    pokeControls()
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as { source?: unknown; event?: unknown } | null
+      if (data?.source !== PLAYER_EVENTS || !isInside(ev.source, frameRef.current?.contentWindow)) return
+      if (data.event === 'pause' || data.event === 'ended') {
+        videoPausedRef.current = true
+        pokeControls()
+      }
+      if (data.event === 'play' && videoPausedRef.current) {
+        videoPausedRef.current = false
+        pokeControls()
+      }
+    }
+    window.addEventListener('blur', pokeControls)
+    window.addEventListener('message', onMessage)
+    return () => {
+      window.removeEventListener('blur', pokeControls)
+      window.removeEventListener('message', onMessage)
+      window.clearTimeout(hideTimerRef.current)
+      setControlsShown(true)
+    }
+  }, [fsOn, pokeControls])
+
+  // The window-filling player (iPhone) is position: fixed, which only fills the
+  // window when no ancestor has a filter or transform (the title panel's blurred
+  // backdrop has one): those are switched off while it's up (html.player-filling).
+  const fillingOn = fsOn && filling
+  useEffect(() => {
+    if (!fillingOn) return
+    document.documentElement.classList.add('player-filling')
+    return () => document.documentElement.classList.remove('player-filling')
+  }, [fillingOn])
+
+  // Leaving fullscreen puts the page back exactly where it was: the scrolled
+  // panels around the player (the title panel) and the window are saved on the
+  // way in and restored on the way out (again a frame later: the browser
+  // re-lays the page out after it leaves fullscreen).
+  const scrollsRef = useRef<{ el: Element | null; top: number; left: number }[]>([])
+  useLayoutEffect(() => {
+    if (fsOn) return
+    const saved = scrollsRef.current
+    if (!saved.length) return
+    scrollsRef.current = []
+    const restore = () => {
+      for (const { el, top, left } of saved) {
+        if (el) {
+          el.scrollTop = top
+          el.scrollLeft = left
+        } else window.scrollTo(left, top)
+      }
+    }
+    restore()
+    const frame = requestAnimationFrame(restore)
+    const later = window.setTimeout(restore, 150)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.clearTimeout(later)
+    }
+  }, [fsOn])
+  const saveScrolls = () => {
+    const saved: { el: Element | null; top: number; left: number }[] = [{ el: null, top: window.scrollY, left: window.scrollX }]
+    for (let el = sectionRef.current?.parentElement; el; el = el.parentElement) {
+      if (el.scrollTop || el.scrollLeft) saved.push({ el, top: el.scrollTop, left: el.scrollLeft })
+    }
+    scrollsRef.current = saved
+  }
+
+  // The last minute of an episode with one after it: "Skip to next episode" shows by itself in fullscreen.
+  const [nearEnd, setNearEnd] = useState(false)
+  const nearEndRun = streamShown && nextEpisode && active ? `${active.attempt}-${active.streamSrc}` : null
+  useEffect(() => {
+    setNearEnd(false)
+    if (!nearEndRun) return
+    let duration = 0
+    const onMessage = (ev: MessageEvent) => {
+      const data = ev.data as { source?: unknown; event?: unknown; info?: unknown } | null
+      if (data?.source !== PLAYER_EVENTS || !isInside(ev.source, frameRef.current?.contentWindow)) return
+      if (typeof data.info !== 'number' || !Number.isFinite(data.info)) return
+      if (data.event === 'duration' && data.info > 0) duration = data.info
+      if (data.event === 'time' && duration > 0) setNearEnd(data.info > 0 && duration - data.info <= SKIP_SHOWS_LAST_S)
+    }
+    window.addEventListener('message', onMessage)
+    return () => window.removeEventListener('message', onMessage)
+  }, [nearEndRun])
+
   const sectionClass = filling && !unavailable ? 'player player--fill' : 'player'
   // On no server at all: out of fullscreen (TV opens it on Play), so the
   // "Not available" box under the player can be seen and used.
@@ -592,6 +721,7 @@ export function PlayerPanel({
   // Our subtitles over the stream (src/subtitles): both servers report their time, which the text follows.
   const subtitleEpisode = isSeries && active?.streamSrc ? episodeOfSrc(active.streamSrc) : null
   const subtitleTarget: SubtitleTarget | null =
+    SUBTITLES_ON &&
     streamShown && item.tmdbId !== undefined && active?.streamSrc && (!isSeries || subtitleEpisode?.season !== undefined)
       ? {
           tmdbId: item.tmdbId,
@@ -761,7 +891,7 @@ export function PlayerPanel({
    */
   const play = (choice: Choice, ep?: EpisodeRef) => {
     const go = () => {
-      if (tv) enterFullscreen(sectionRef.current)
+      if (tv) void enterFullscreen(sectionRef.current)
       void start(choice, ep)
     }
     if (choice === 'trailer') return go()
@@ -1009,10 +1139,32 @@ export function PlayerPanel({
   }
 
   const fullscreenOn = isFullscreen || (filling && !unavailable)
+  const skipButton = active.choice === 'stream' && nextEpisode && (
+    <button type="button" className={fsOn ? 'player__fs-btn player__fs-next' : 'btn btn--primary'} onClick={playNext}>
+      <SkipForward aria-hidden="true" /> Skip to S{nextEpisode.season} E{nextEpisode.episode}
+    </button>
+  )
+  const fsClass = fsOn ? ` player--fs${controlsShown ? '' : ' player--idle'}${nearEnd ? ' player--near-end' : ''}` : ''
 
   // While the player is up, taps on its controls (Skip, Fullscreen, Close, servers, episodes) reach no ad script.
   return (
-    <section ref={sectionRef} className={sectionClass} aria-label="Watch" {...{ [QUIET_ADS_ATTR]: '' }}>
+    <section
+      ref={sectionRef}
+      className={sectionClass + fsClass}
+      aria-label="Watch"
+      {...{ [QUIET_ADS_ATTR]: '' }}
+      onPointerMove={fsOn ? pokeControls : undefined}
+      onPointerDown={fsOn ? pokeControls : undefined}
+      onKeyDown={fsOn ? pokeControls : undefined}
+      onDoubleClick={
+        fsOn
+          ? (event) => {
+              if ((event.target as Element).closest('button')) return
+              toggleFullscreen()
+            }
+          : undefined
+      }
+    >
       {active.choice === 'stream' && pickers}
       {active.choice === 'stream' && serverSwitch}
       {active.choice === 'stream' && <SlowHint problem={health.problem} onDismiss={health.dismiss} />}
@@ -1046,9 +1198,10 @@ export function PlayerPanel({
             ref={attachFrame}
             src={embedmasterUrl(item.tmdbId, isSeries ? (episodeOfSrc(active.streamSrc) as EpisodeRef) : undefined)}
             title={titles.stream}
-            // No sandbox: EmbedMaster's player breaks with one. No fullscreen of its own
-            // (like Server 1): ours covers the player and our subtitles (toggleFullscreen).
-            allow="autoplay *; picture-in-picture *; encrypted-media *"
+            // No sandbox: EmbedMaster's player breaks with one. Its own fullscreen is
+            // allowed (when it works, it works); ours is the Fullscreen button below.
+            allow="autoplay *; picture-in-picture *; encrypted-media *; fullscreen *"
+            allowFullScreen
             onLoad={loaded}
           />
         ) : active.choice === 'stream' && active.streamSrc ? (
@@ -1090,7 +1243,7 @@ export function PlayerPanel({
             />
           )
         )}
-        {active.choice === 'stream' && <SubtitleOverlay subs={subs} />}
+        {SUBTITLES_ON && active.choice === 'stream' && <SubtitleOverlay subs={subs} />}
         {tv && paused && active.choice !== 'trailer' && (
           <div className="player__paused" role="status">
             <QrCode url={phoneLink(item)} label="QR code: watch this on your phone" size="8em" />
@@ -1101,30 +1254,40 @@ export function PlayerPanel({
           </div>
         )}
       </div>
-      <div className="player__bar">
-        {active.choice === 'stream' && nextEpisode && (
-          <button type="button" className="btn btn--primary" onClick={playNext}>
-            <SkipForward aria-hidden="true" /> Skip to S{nextEpisode.season} E{nextEpisode.episode}
+      {fsOn ? (
+        // Fullscreen: small buttons over the video, away from the player's own
+        // controls and subtitles (Exit at the top middle, Skip bottom right above its bar).
+        <div className="player__fs">
+          <button type="button" className="player__fs-btn player__fs-exit" onClick={toggleFullscreen} aria-pressed="true">
+            <Minimize aria-hidden="true" /> Exit fullscreen
           </button>
-        )}
+          {filling && <p className="player__rotate">Turn your phone sideways for a bigger picture</p>}
+          {skipButton}
+        </div>
+      ) : (
+      <div className="player__bar">
+        {skipButton}
         {active.choice !== 'trailer' && (
           <button type="button" className="btn btn--ghost" onClick={toggleFullscreen} aria-pressed={fullscreenOn}>
             {fullscreenOn ? <Minimize aria-hidden="true" /> : <Maximize aria-hidden="true" />}
             {fullscreenOn ? 'Exit fullscreen' : 'Fullscreen'}
           </button>
         )}
-        {active.choice === 'stream' && <SubtitleMenu subs={subs} />}
+        {SUBTITLES_ON && active.choice === 'stream' && <SubtitleMenu subs={subs} />}
         <WatchLaterButton item={item} />
         <button type="button" className="btn btn--ghost player__close" onClick={closePlayer}>
           <X aria-hidden="true" /> Close player
         </button>
       </div>
+      )}
       {unavailable && <NotAvailable request={titleRequest} onSimilar={onWatchSimilar} />}
       {active.choice === 'stream' && <PlayerNotes unavailable={unavailable} request={item.tmdbId === undefined ? undefined : titleRequest} />}
       {active.choice === 'stream' && (
         <p className="player__hint">
           <Captions aria-hidden="true" />
-          Subtitles: tap CC below the video, or the CC button in the player, to choose a language.
+          {SUBTITLES_ON
+            ? 'Subtitles: tap CC below the video, or the CC button in the player, to choose a language.'
+            : 'Subtitles: tap the CC button in the player to choose a language.'}
         </p>
       )}
       {active.choice === 'stream' && howTo}

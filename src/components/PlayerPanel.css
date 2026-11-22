@@ -409,3 +409,174 @@
     animation: none;
   }
 }
+
+/*
+ * Our fullscreen (laptops, Android; the window-filling one on iPhone): like a
+ * normal fullscreen video. The player fills the whole screen (the player
+ * letterboxes in black itself); the pickers, notes, hints and our button bar are
+ * gone; our Exit / Skip buttons float over it and hide when idle.
+ */
+section.player.player--fs {
+  position: relative;
+  display: block;
+  width: 100vw;
+  height: 100vh;
+  margin: 0;
+  padding: 0;
+  gap: 0;
+  background: #000;
+}
+
+section.player.player--fs.player--fill {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  height: 100vh;
+  height: 100dvh;
+  padding: 0;
+}
+
+/* No filter or transform above the window-filling player, so position: fixed is the window. */
+html.player-filling .modal,
+html.player-filling .modal__dialog {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  filter: none;
+  transform: none;
+  animation: none;
+}
+
+.player--fs > :not(.player__frame):not(.player__fs) {
+  display: none;
+}
+
+.player.player--fs .player__frame {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  margin: 0;
+}
+
+/* Idle: no cursor over our part (the player's frame handles its own). */
+.player--fs.player--idle,
+.player--fs.player--idle * {
+  cursor: none;
+}
+
+/* The floating layer: lets every click through to the video except on its buttons. */
+.player__fs {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+}
+
+.player__fs-btn {
+  position: absolute;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-height: 40px;
+  padding: 0.45rem 0.85rem;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  color: #fff;
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  pointer-events: auto;
+  -webkit-backdrop-filter: blur(4px);
+  backdrop-filter: blur(4px);
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s;
+}
+
+.player__fs-btn:hover,
+.player__fs-btn:focus-visible {
+  background: rgba(0, 0, 0, 0.7);
+  border-color: #fff;
+}
+
+.player__fs-btn svg {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}
+
+/* Top middle: clear of the player's corner menus (servers, settings) and of its bottom bar and subtitles. */
+.player__fs-exit {
+  top: max(12px, env(safe-area-inset-top));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* Bottom right, above the player's control bar (like Netflix's "Next episode"). */
+.player__fs-next {
+  right: max(16px, env(safe-area-inset-right));
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 72px);
+}
+
+.player__rotate {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 52px);
+  left: 50%;
+  display: none;
+  margin: 0;
+  padding: 0.35rem 0.75rem;
+  border-radius: 999px;
+  transform: translateX(-50%);
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-size: 0.8rem;
+  white-space: nowrap;
+  transition:
+    opacity 0.25s ease,
+    visibility 0.25s;
+}
+
+@media (orientation: portrait) {
+  .player__rotate {
+    display: block;
+  }
+}
+
+/* Idle: everything hidden, except Skip in an episode's last minute. */
+.player--idle .player__fs-btn,
+.player--idle .player__rotate {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.player--idle.player--near-end .player__fs-next {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+/* Small screens (phones in landscape are short): smaller buttons, lower above the bar. */
+@media (max-height: 500px) {
+  .player__fs-btn {
+    min-height: 34px;
+    padding: 0.3rem 0.7rem;
+    font-size: 0.78rem;
+  }
+
+  .player__fs-next {
+    bottom: calc(max(8px, env(safe-area-inset-bottom)) + 56px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player__fs-btn,
+  .player__rotate {
+    transition: none;
+  }
+}
