@@ -125,6 +125,8 @@ const subscribe = (listener: () => void) => {
     listeners.delete(listener)
   }
 }
+/** Open right now (the Nexloft spotlight waits for it). */
+export const tourOpenNow = (): boolean => open !== null
 export const useTourOpen = () => useSyncExternalStore(subscribe, () => open, () => null)
 
 /** Test helper. */

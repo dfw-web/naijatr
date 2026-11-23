@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Frame, type Locator, type Page } from '@playwright/test'
 
 // A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
-test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
+test.beforeEach(({ context }) => context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1'))))
 
 /**
  * "Slow or not loading?" help on the movie player (src/components/PlayerHelp.tsx),

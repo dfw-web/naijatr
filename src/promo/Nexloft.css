@@ -1,0 +1,224 @@
+/* "Built by Nexloft Digital": the footer band and the one-time spotlight (Nexloft.tsx). */
+
+.nexloft-band {
+  width: 100%;
+  border-top: 2px solid #e50914;
+  background: linear-gradient(135deg, #121218, #1a1a22);
+  color: #fff;
+  text-align: center;
+}
+
+.nexloft-band__inner {
+  display: grid;
+  justify-items: center;
+  gap: 0.6rem;
+  max-width: 46rem;
+  margin: 0 auto;
+  padding: 1.75rem 16px 1.9rem;
+}
+
+.nexloft-band p {
+  margin: 0;
+}
+
+.nexloft-band__title {
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #fff;
+}
+
+.nexloft-band__title a {
+  color: #fff;
+  text-decoration: underline;
+  text-decoration-color: #e50914;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+}
+
+.nexloft-band__text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: #c4c4cc;
+}
+
+.nexloft-band__cta,
+.nexloft-spot__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: #e50914;
+  color: #fff;
+  font-weight: 700;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 150ms ease, transform 150ms ease;
+}
+
+.nexloft-band__cta {
+  margin-top: 0.25rem;
+  min-height: 44px;
+  padding: 0.55rem 1.5rem;
+  font-size: 15px;
+}
+
+.nexloft-band__cta:hover,
+.nexloft-spot__cta:hover {
+  background: #f6121d;
+  transform: translateY(-1px);
+}
+
+.nexloft-band__contact {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  column-gap: 0.4rem;
+  font-size: 13px;
+  line-height: 1.6;
+  color: #9a9aa6;
+}
+
+.nexloft-band__contact a {
+  color: #d6d6de;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.nexloft-band__contact a:hover,
+.nexloft-band__title a:hover {
+  color: #fff;
+  text-decoration: underline;
+}
+
+.nexloft-band a:focus-visible,
+.nexloft-spot a:focus-visible,
+.nexloft-spot button:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 3px;
+}
+
+@media (max-width: 600px) {
+  .nexloft-band__cta {
+    width: 100%;
+  }
+
+  /* Website and email on their own centred lines. */
+  .nexloft-band__contact {
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .nexloft-band__contact > span {
+    display: none;
+  }
+}
+
+/* The "Download app" bar and the Feedback button float at the bottom: room under the band so the
+   website and email are never hidden behind them at the end of the page. */
+@media (max-width: 900px) {
+  body:has(.install-bar, .feedback-fab) .nexloft-band__inner {
+    padding-bottom: calc(1.9rem + 4.5rem);
+  }
+}
+
+/* ---- The one-time spotlight ---------------------------------------------- */
+
+.nexloft-spot {
+  position: fixed;
+  left: 16px;
+  bottom: calc(16px + var(--bottom-nav-h, 0px));
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  max-width: min(26rem, calc(100vw - 32px));
+  padding: 0.8rem 0.8rem 0.8rem 1rem;
+  border: 1px solid rgba(229, 9, 20, 0.55);
+  border-radius: 14px;
+  background: linear-gradient(135deg, #121218, #1a1a22);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+  color: #fff;
+  animation: nexloft-spot-in 380ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+
+.nexloft-spot__text {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #d6d6de;
+}
+
+.nexloft-spot__text strong {
+  color: #fff;
+}
+
+.nexloft-spot__cta {
+  flex: none;
+  min-height: 36px;
+  padding: 0.4rem 0.95rem;
+  font-size: 13.5px;
+}
+
+.nexloft-spot__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  color: #b3b3bd;
+}
+
+.nexloft-spot__close:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+}
+
+.nexloft-spot__close svg {
+  width: 18px;
+  height: 18px;
+}
+
+@keyframes nexloft-spot-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+
+/* Phones: bottom centre, above the bottom bar. */
+@media (max-width: 600px) {
+  .nexloft-spot {
+    left: 50%;
+    width: calc(100vw - 32px);
+    translate: -50% 0;
+    flex-wrap: wrap;
+  }
+
+  .nexloft-spot__text {
+    flex: 1 1 calc(100% - 44px);
+  }
+
+  .nexloft-spot__close {
+    order: -1;
+    margin-left: auto;
+    position: absolute;
+    top: 6px;
+    right: 6px;
+  }
+
+  .nexloft-spot__text {
+    padding-right: 28px;
+  }
+
+  .nexloft-spot__cta {
+    flex: 1 1 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nexloft-spot {
+    animation: none;
+  }
+}

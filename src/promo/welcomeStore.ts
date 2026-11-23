@@ -155,6 +155,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+/** Open, or about to open, on this page load (the Nexloft spotlight waits for it). */
+export const welcomePopupBusy = (): boolean => phase === 'pending' || phase === 'open'
+
 export const useWelcomePopupOpen = () => useSyncExternalStore(subscribe, () => phase === 'open', () => false)
 
 /** Which wording: the Free Ad-Free Week's (until PROMO_END), and whether the welcome trial is on. */

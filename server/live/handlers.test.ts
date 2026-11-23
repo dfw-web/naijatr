@@ -157,6 +157,7 @@ describe('the count', () => {
         'welcome-shown': 0, 'welcome-signup': 0, 'welcome-login': 0, 'welcome-close': 0,
         'tour-shown': 0, 'tour-done': 0, 'tour-skip': 0, 'tour-replay': 0, 'tour-signup': 0,
         'explore-movies': 0, 'explore-series': 0, 'explore-dramas': 0, 'explore-football': 0, 'explore-anime': 0, 'explore-kdrama': 0, 'explore-nollywood': 0,
+        'nexloft-shown': 0, 'nexloft-close': 0, 'nexloft-talk-footer': 0, 'nexloft-talk-spotlight': 0, 'nexloft-site-footer': 0, 'nexloft-email': 0,
       },
       adTestStartedAt: null,
       players: {

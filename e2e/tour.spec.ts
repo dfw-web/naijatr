@@ -169,7 +169,7 @@ test('signed in: no tour', async ({ page, context }) => {
 test('Explore tiles under the banner (LIVE on football), the phone’s bottom bar, NEW badges', async ({ page, context }, testInfo) => {
   const mobile = testInfo.project.name === 'mobile'
   const { events } = await fakeApis(context)
-  await context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1'))
+  await context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1')))
   await page.goto('/')
   // A returning visitor: the welcome popup this time (not the tour).
   await welcome(page).waitFor({ state: 'visible', timeout: 15_000 })

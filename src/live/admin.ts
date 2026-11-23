@@ -21,6 +21,7 @@ type AdEvent =
   | 'welcome-shown' | 'welcome-signup' | 'welcome-login' | 'welcome-close'
   | 'tour-shown' | 'tour-done' | 'tour-skip' | 'tour-replay' | 'tour-signup'
   | 'explore-movies' | 'explore-series' | 'explore-dramas' | 'explore-football' | 'explore-anime' | 'explore-kdrama' | 'explore-nollywood'
+  | 'nexloft-shown' | 'nexloft-close' | 'nexloft-talk-footer' | 'nexloft-talk-spotlight' | 'nexloft-site-footer' | 'nexloft-email'
 
 type PlayerEvent = 'load' | 'nostart' | 'fallback' | 'limited'
 type PlayerCounts = Record<'nextstream' | 'embedmaster', Record<PlayerEvent, number>> & { calls: number }
@@ -661,6 +662,8 @@ function renderTour(ads: Record<AdEvent, number> | undefined) {
     ['tour-shown', 'tour-shown'], ['tour-done', 'tour-done'], ['tour-skip', 'tour-skip'], ['tour-replay', 'tour-replay'], ['tour-signup', 'tour-signup'],
     ['ex-movies', 'explore-movies'], ['ex-series', 'explore-series'], ['ex-dramas', 'explore-dramas'], ['ex-football', 'explore-football'],
     ['ex-anime', 'explore-anime'], ['ex-kdrama', 'explore-kdrama'], ['ex-nollywood', 'explore-nollywood'],
+    ['nx-shown', 'nexloft-shown'], ['nx-close', 'nexloft-close'], ['nx-talk-spotlight', 'nexloft-talk-spotlight'],
+    ['nx-talk-footer', 'nexloft-talk-footer'], ['nx-site-footer', 'nexloft-site-footer'], ['nx-email', 'nexloft-email'],
   ]
   for (const [id, event] of ids) $(id).textContent = ads ? String(ads[event] ?? 0) : '–'
 }

@@ -31,6 +31,7 @@ import { pageFromPath, type Page } from './account/pages'
 import { PromoWeekBanner, PromoWeekEndedHost, PromoWeekWelcomeHost } from './promo/PromoWeek'
 import { TrialEndedHost, TrialPromptHost, TrialWelcomeHost } from './promo/WelcomeTrial'
 import { WelcomePopupHost } from './promo/WelcomePopup'
+import { NexloftSpotlightHost } from './promo/Nexloft'
 import { loadPromo } from './referral/status'
 import { PasswordReminderHost, SyncPromptHost } from './account/SyncPrompt'
 import { NavProgress } from './components/NavProgress'
@@ -267,6 +268,8 @@ function App() {
       <TrialEndedHost />
       {/* Signed-out visitors, on every page load: "Sign up free" (src/promo/welcomeStore.ts). */}
       <WelcomePopupHost />
+      {/* "Built by Nexloft Digital": once per device, after any popup (src/promo/nexloftStore.ts). */}
+      <NexloftSpotlightHost />
 
       {/* Vercel Web Analytics: page views, plus route changes via history.pushState. */}
       <Analytics beforeSend={analyticsBeforeSend} />

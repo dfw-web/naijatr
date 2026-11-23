@@ -11,6 +11,7 @@ import { InstallAppHost } from '../components/InstallApp'
 import { UpdateBar } from '../components/UpdateBar'
 import { FeedbackHost } from '../feedback/Feedback'
 import { WelcomePopupHost } from '../promo/WelcomePopup'
+import { NexloftSpotlightHost } from '../promo/Nexloft'
 import { trackLoading } from '../ui/loadingTracker'
 import { NavProgress } from '../components/NavProgress'
 
@@ -37,6 +38,8 @@ export function DramasRoot() {
       <UpdateBar />
       <FeedbackHost />
       <WelcomePopupHost />
+      {/* "Built by Nexloft Digital": once per device, after any popup (src/promo/nexloftStore.ts). */}
+      <NexloftSpotlightHost />
       <Analytics beforeSend={analyticsBeforeSend} />
     </>
   )

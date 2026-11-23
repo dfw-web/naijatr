@@ -93,6 +93,9 @@ const subscribe = (listener: () => void) => {
   }
 }
 
+/** The Play popup is up (the Nexloft spotlight waits for it). */
+export const trialPromptOpenNow = (): boolean => pending !== null
+
 export const useTrialPromptOpen = () => {
   const sheet = useSignInSheet()
   return useSyncExternalStore(subscribe, () => pending !== null, () => false) && sheet === null
