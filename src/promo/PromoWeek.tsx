@@ -199,7 +199,7 @@ export function PromoWeekEndedHost() {
             className="promo__primary"
             onClick={() => {
               dismiss()
-              goToPage('invite')
+              goToPage('ad-free')
             }}
           >
             Go ad-free

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Bookmark, Download, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { TitleGrid } from '../components/TitleGrid'
 import { AdFreeCard } from '../referral/Invite'
+import { InviteFriendsLink } from '../referral/Program'
 import type { MediaItem } from '../types/media'
 import { savedItem, useWatchLater } from '../utils/watchLater'
 import { defaultAuthPage, deleteAccount, downloadMyData, openSignIn, setPassword, signOut, useAccount } from './account'
@@ -125,6 +126,7 @@ export function AccountPage() {
           <button type="button" className="account-page__ghost" onClick={() => goToPage('my-list')}>
             <Bookmark aria-hidden="true" /> My List
           </button>
+          <InviteFriendsLink className="account-page__ghost" />
           <button type="button" className="account-page__ghost" onClick={() => void refreshSync()}>
             <RefreshCw aria-hidden="true" /> Sync now
           </button>

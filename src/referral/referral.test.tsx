@@ -10,7 +10,7 @@ import { loadMultitag } from '../ads/monetag'
 import { adLinkClicks } from '../test/ads'
 import { captureReferral, readRef, REF_TTL_MS } from './capture'
 import { progressText, shareMessage } from './copy'
-import { ActivationNoticeHost, AdFreeCard, GoAdFreeButton, InvitePage, RenewReminderHost } from './Invite'
+import { ActivationNoticeHost, AdFreeCard, GoAdFreeButton, AdFreePage, RenewReminderHost } from './Invite'
 import { adFreeReady, isAdFreeNow, refreshReferralStatus, resetReferralStatus } from './status'
 
 const AD_FREE = { goal: 5, signedIn: true, userId: 'u1', adFree: true, permanent: false, adFreeUntil: new Date(Date.now() + 86_400_000).toISOString(), rewards: 1 }
@@ -136,7 +136,7 @@ describe('no invites (removed 2026-11-22)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(status))))
     render(
       <>
-        <InvitePage />
+        <AdFreePage />
         <AdFreeCard />
       </>,
     )
@@ -154,7 +154,7 @@ describe('buying ad-free', () => {
     setAccountForTests({ status: 'signedIn', user })
     resetReferralStatus(notAdFree)
     serve(notAdFree)
-    render(<InvitePage />)
+    render(<AdFreePage />)
     expect(screen.getByText('🚫 Tired of ads? Get NAIJA TR AD-FREE! 🍿⚽')).toBeInTheDocument()
     expect(screen.getByText(/Watch movies, series, anime, K-drama & live football with no ads, no pop-ups, no interruptions 😎/)).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: '✅ 1 Month: ₦2,000' })).toHaveAttribute('aria-checked', 'true')
@@ -169,7 +169,7 @@ describe('buying ad-free', () => {
 
   it('asks signed-out visitors to sign up first', async () => {
     setAccountForTests({ status: 'signedOut' })
-    render(<InvitePage />)
+    render(<AdFreePage />)
     expect(screen.getByText('Create a free account first, so we can activate ad-free on it.')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Sign up' })).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'Chat on Telegram to buy' })).not.toBeInTheDocument()
@@ -183,7 +183,7 @@ describe('buying ad-free', () => {
     serve(paid)
     render(
       <>
-        <InvitePage />
+        <AdFreePage />
         <AdFreeCard />
       </>,
     )

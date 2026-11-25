@@ -23,6 +23,7 @@ import { installQuietZones } from './ads/adManager'
 import { isAuthPath } from './account/pages'
 import { AuthRoot } from './account/AuthRoot'
 import { startWelcomePopup } from './promo/welcomeStore'
+import { startReferralPopup } from './referral/popupStore'
 import { hideSplashWhenReady } from './ui/splash'
 
 listenForInstallPrompt()
@@ -31,6 +32,8 @@ registerServiceWorker()
 initAccount()
 // Signed-out visitors: the welcome popup, ~1.5 s in; no ad script until 3 s after it closes (src/promo/welcomeStore.ts).
 startWelcomePopup()
+// Signed-in accounts whose trial has ended: "Ads are back…" once a day; no ad script until 3 s after it (src/referral/popupStore.ts).
+if (!isAuthPath(window.location.pathname)) startReferralPopup()
 // Smart TVs (detected in index.html): arrow-key navigation and the Back key.
 if (isTvMode()) installRemote()
 

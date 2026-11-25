@@ -28,7 +28,7 @@ import {
 import './referral.css'
 
 /**
- * The ad-free screens: /invite ("Go ad-free": buying it), the header's
+ * The ad-free screens: /ad-free ("Go ad-free": buying it), the header's
  * "Go ad-free" button, the unlock and paid-activation notices, the renew
  * reminder and the account page's ad-free card. Inviting friends is gone from
  * the site (2026-11-22): nothing offers it any more. Links already shared
@@ -42,7 +42,7 @@ const useReferralsOn = () => useAccount().status !== 'disabled' && !isTvMode()
 
 const openInvite = () => {
   holdAdsThisTap()
-  goToPage('invite')
+  goToPage('ad-free')
 }
 
 export function BuyAdFree() {
@@ -116,8 +116,8 @@ export function BuyAdFree() {
   )
 }
 
-/** /invite: the two ways to go ad-free (invite friends, free; or buy), and the invite link. */
-export function InvitePage() {
+/** /ad-free: buying ad-free (the referral program has its own page, /invite: Program.tsx). */
+export function AdFreePage() {
   const { status: account, user } = useAccount()
   const status = useReferralStatus()
   // Ad-free through the Free Ad-Free Week or the welcome trial only: buying is still offered.

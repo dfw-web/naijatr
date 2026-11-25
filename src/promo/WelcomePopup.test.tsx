@@ -105,11 +105,11 @@ describe('the welcome popup: when', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('not on /login, /signup, /auth/*, /admin/*, /privacy, /invite/rules or /account', () => {
-    for (const path of ['/login', '/signup', '/auth/confirm', '/auth/reset', '/auth/set-password', '/admin/live', '/admin', '/privacy', '/invite/rules', '/account']) {
+  it('not on /login, /signup, /auth/*, /admin/*, /privacy, /invite (the referral page, no ad script) or /account', () => {
+    for (const path of ['/login', '/signup', '/auth/confirm', '/auth/reset', '/auth/set-password', '/admin/live', '/admin', '/privacy', '/invite', '/invite/rules', '/account']) {
       expect(welcomePathAllowed(path), path).toBe(false)
     }
-    for (const path of ['/', '/my-list', '/invite', '/football', '/football/match/1']) expect(welcomePathAllowed(path), path).toBe(true)
+    for (const path of ['/', '/my-list', '/ad-free', '/football', '/football/match/1']) expect(welcomePathAllowed(path), path).toBe(true)
   })
 
   it('on an excluded page: nothing, and ads aren’t held', () => {

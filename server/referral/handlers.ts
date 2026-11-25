@@ -3,9 +3,12 @@ import { isAdmin } from '../live/handlers.js'
 import {
   adFreeState,
   checkClaim,
+  DAY_MS,
   checkCount,
   extendAdFree,
   hashIp,
+  laterOf,
+  maskEmail,
   isInviteCode,
   lagosDayStart,
   lagosMonthStart,
@@ -15,13 +18,23 @@ import {
   normalizeEmail,
   rankWeek,
   readReferralConfig,
-  rewardsDue,
   weekOf,
   weeklyWinner,
   type ReferralConfig,
 } from './rules.js'
 import { promoActive, promoEmail, promoInfo, promoState, readPromo, type PromoWindow } from '../promo.js'
-import { supabaseStore, supabaseTrialStore, type AdFreeGrant, type AuthUser, type Profile, type ReferralStore, type TrialStore } from './store.js'
+import {
+  supabaseProgramStore,
+  supabaseStore,
+  supabaseTrialStore,
+  type AdFreeGrant,
+  type AuthUser,
+  type Profile,
+  type ProgramStore,
+  type ReferralStore,
+  type TrialStore,
+} from './store.js'
+import { countReferral, deviceHashOf, programAck, programInfo, programStats, type ProgramContext, type ProgramInfo } from './program.js'
 import { checkTrial, promoSignup, readTrialConfig, trialFrom, trialInbox, trialInfo, trialOpen, trialRunning, type TrialConfig } from '../trial.js'
 
 /**
@@ -33,10 +46,12 @@ import { checkTrial, promoSignup, readTrialConfig, trialFrom, trialInbox, trialI
  *   Premium welcome trial here (server/trial.ts), once its email is confirmed;
  *   the device sends X-Device-Id (and X-Trial-Device: used, once it's had one).
  * - GET  admin-premium (ADMIN_PASSWORD): /admin/live → trials and Premium users.
- * - POST claim { code, openedAt }: a new account attaches the invite link it came by.
- * - POST watched: the invited account played a movie, episode or match: the
- *   referral counts (email confirmed, within the network's daily limit), and
- *   every `goal` counted referrals adds ad-free time to the referrer.
+ * - POST claim { code, openedAt }: a new account attaches the invite link it
+ *   came by; it counts as soon as its email is confirmed (here, or on its next
+ *   status), within the device's and network's daily limit (program.ts).
+ * - POST watched: an older client's report of a play; counts the same way.
+ * - POST popup-never / seen { counted } / reward-seen: the referral program's
+ *   "Never show this again", a "🎉 … joined" toast and the reward popup seen.
  * - GET  admin?week=YYYY-MM-DD / POST decide (ADMIN_PASSWORD): /admin/referrals.
  * - POST admin-grant / POST admin-remove / GET admin-ad-free / POST admin-email
  *   (ADMIN_PASSWORD): /admin/live → Give ad-free: paid ad-free given by hand,
@@ -47,7 +62,8 @@ import { checkTrial, promoSignup, readTrialConfig, trialFrom, trialInbox, trialI
  *
  * Needs SUPABASE_URL (or VITE_SUPABASE_URL) and SUPABASE_SERVICE_ROLE_KEY.
  * Optional: AD_FREE_EMAILS, AD_FREE_DAYS, REFERRAL_GOAL, REFERRAL_IP_DAILY_LIMIT,
- * REFERRAL_SALT, and RESEND_API_KEY + RESEND_FROM for the unlock email.
+ * REFERRAL_PREMIUM_DAYS, REFERRAL_PROGRAM_START, REFERRAL_SALT, and
+ * RESEND_API_KEY + RESEND_FROM for the reward email.
  */
 
 export interface ReferralEnv {
@@ -126,36 +142,22 @@ async function ensureProfile(store: ReferralStore, user: AuthUser, ipHash: strin
   throw new Error('no invite code')
 }
 
-/** Gives the referrer every unlock they've earned (stacked), once each even with two counts at the same moment. */
-export async function grantRewards(env: ReferralEnv, store: ReferralStore, referrerId: string, now: number, fetchImpl: typeof fetch): Promise<number> {
-  for (let attempt = 0; attempt < 3; attempt++) {
-    const profile = await store.getProfile(referrerId)
-    if (!profile) return 0
-    const counted = (await store.referralsOf(referrerId)).filter((r) => r.status === 'counted').length
-    const due = rewardsDue(counted, profile.rewards_granted, env.config.goal)
-    if (due === 0) return 0
-    const until = extendAdFree(profile.ad_free_until, now, env.config.adFreeDays, due)
-    if (await store.grantReward(referrerId, profile.rewards_granted, profile.rewards_granted + due, until)) {
-      await sendUnlockEmail(env, store, referrerId, fetchImpl).catch(() => undefined)
-      return due
-    }
-  }
-  return 0
-}
-
-/** "You've unlocked NAIJA TR ad-free!" by email, when Resend is set up (RESEND_API_KEY, RESEND_FROM). */
-async function sendUnlockEmail(env: ReferralEnv, store: ReferralStore, userId: string, fetchImpl: typeof fetch) {
+/** "👑 You unlocked 7 days of Premium!" by email, when Resend is set up (RESEND_API_KEY, RESEND_FROM). */
+export async function sendRewardEmail(env: ReferralEnv, store: ReferralStore, userId: string, until: string, fetchImpl: typeof fetch) {
   if (!env.resendKey || !env.resendFrom) return
   const email = await store.emailOf(userId)
   if (!email) return
+  const days = env.config.premiumDays
+  const site = env.siteUrl
   await fetchImpl('https://api.resend.com/emails', {
     method: 'POST',
     headers: { Authorization: `Bearer ${env.resendKey}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
       from: env.resendFrom,
       to: [email],
-      subject: '🎉 You’ve unlocked NAIJA TR ad-free!',
-      text: `Your friends joined NAIJA TR, so you've unlocked the ad-free version. Enjoy! Sign in on any device to watch without ads.\n\nKeep inviting: ${env.siteUrl}/invite`,
+      subject: `👑 You unlocked ${days} days of Premium!`,
+      text: `5 friends joined NAIJA TR with your link. Thank you! ❤️\n\nYou're 👑 Premium for ${days} days, until ${lagosDate(until)}: no ads, Server 2 and the crown, on every device you sign in on.\n\nEnjoy: ${site}\n\nNAIJA TR`,
+      html: `<p>5 friends joined NAIJA TR with your link. Thank you! ❤️</p><p>You're 👑 <strong>Premium for ${days} days</strong>, until ${lagosDate(until)}: no ads, Server 2 and the crown, on every device you sign in on.</p><p><a href="${site}">Enjoy NAIJA TR</a></p>`,
     }),
   })
 }
@@ -255,7 +257,7 @@ export async function handleReferral(
   action: string,
   req: IncomingMessage,
   res: ServerResponse,
-  options: { store?: ReferralStore; trials?: TrialStore | null; fetchImpl?: typeof fetch; now?: number } = {},
+  options: { store?: ReferralStore; trials?: TrialStore | null; program?: ProgramStore | null; fetchImpl?: typeof fetch; now?: number } = {},
 ) {
   const fetchImpl = options.fetchImpl ?? fetch
   const now = options.now ?? Date.now()
@@ -264,11 +266,24 @@ export async function handleReferral(
   // A test's own store comes with its own trial store (or none).
   const trials =
     options.trials !== undefined ? options.trials : !options.store && configured ? supabaseTrialStore({ url: env.url, serviceKey: env.serviceKey }, fetchImpl) : null
+  const program: ProgramStore | null =
+    options.program !== undefined ? options.program : !options.store && configured ? supabaseProgramStore({ url: env.url, serviceKey: env.serviceKey }, fetchImpl) : null
+  const ctx: ProgramContext | null =
+    store && program
+      ? {
+          config: env.config,
+          store,
+          program,
+          siteUrl: env.siteUrl,
+          now,
+          sendRewardEmail: (userId, until) => sendRewardEmail(env, store, userId, until, fetchImpl),
+        }
+      : null
   const { goal } = env.config
 
   try {
     if (action === 'admin' || action === 'decide') return await handleAdmin(env, action, req, res, store, now)
-    if (action === 'admin-premium') return await handlePremiumAdmin(env, req, res, store, trials, now)
+    if (action === 'admin-premium') return await handlePremiumAdmin(env, req, res, store, trials, ctx, now)
     if (action.startsWith('admin-')) return await handleAdFreeAdmin(env, action, req, res, store, now, fetchImpl)
 
     if (action === 'status' || action === 'ad-free') {
@@ -280,16 +295,37 @@ export async function handleReferral(
       if (!token || !store) return sendJson(res, 200, { goal, signedIn: false, adFree: false, premium: false, promo, trial, serverNow: now })
       const user = await store.userFromToken(token)
       if (!user) return sendJson(res, 401, { error: 'unauthorized', goal, promo, trial, serverNow: now })
-      const profile = await ensureProfile(store, user, hashIp(env.config.salt, clientIp(req)))
+      const ipHash = hashIp(env.config.salt, clientIp(req))
+      const deviceHash = deviceHashOf(req, env.config.salt)
+      const profile = await ensureProfile(store, user, ipHash)
       const trialUntil = await welcomeTrial(env, store, trials, user, req, now)
+      // The referral program (migration 007): none without it, or on any error.
+      let mine = ctx ? await ctx.program.programOf(user.id).catch(() => null) : null
+      if (ctx && mine) {
+        if (deviceHash && mine.last_device_hash !== deviceHash) await ctx.program.patchProgram(user.id, { last_device_hash: deviceHash }).catch(() => undefined)
+        // Invited lately and confirmed since: the referral counts now.
+        if (user.emailConfirmed && user.createdAt > now - 14 * DAY_MS) {
+          const referral = await store.referralOf(user.id).catch(() => null)
+          if (referral?.status === 'pending') await countReferral(ctx, referral, user, ipHash, deviceHash).catch(() => undefined)
+        }
+      }
+      // The referrals this account made (and the reward, if five came in meanwhile).
+      const referrals = await store.referralsOf(user.id)
+      let referral: ProgramInfo | null = null
+      if (ctx && mine) {
+        referral = await programInfo(ctx, user, profile, mine, referrals, trialUntil).catch(() => null)
+        if (referral?.completed && !mine.referral_completed) mine = { ...mine, referral_completed: true, referral_premium_until: referral.premiumUntil }
+      }
+      // The reward's 👑 Premium counts as their own ad-free, kept apart from ad_free_until.
+      const ownUntil = laterOf(profile.ad_free_until, mine?.referral_premium_until)
       // Their own ad-free (paid, referral, AD_FREE_EMAILS) or the welcome trial: Premium, with the crown.
-      const premium = premiumState(adFreeState(user.email, profile.ad_free_until, env.config, now), trialUntil, now)
+      const premium = premiumState(adFreeState(user.email, ownUntil, env.config, now), trialUntil, now)
       const own = { adFree: premium.premium, until: premium.until, permanent: premium.permanent }
       // Promo on: ad-free too, without touching ad_free_until (own time keeps its own end date).
       const promoAdFree = !own.adFree && promoActive(env.promo, now)
       const ad = promoAdFree ? { adFree: true, until: promo!.end, permanent: false } : own
       // The grant log is optional here: without it (003 not run yet) the ad-free check still works.
-      const [referrals, lastGrants] = await Promise.all([store.referralsOf(user.id), store.grants({ userId: user.id, limit: 1 }).catch(() => [])])
+      const lastGrants = await store.grants({ userId: user.id, limit: 1 }).catch(() => [])
       const counted = referrals.filter((r) => r.status === 'counted')
       const lastGrant = lastGrants[0]?.action === 'grant' ? { id: lastGrants[0].id, at: lastGrants[0].created_at } : null
       const week = lagosWeek(now)
@@ -319,7 +355,20 @@ export async function handleReferral(
         rewards: profile.rewards_granted,
         // The latest paid grant, for "🎉 NAIJA TR ad-free is active until…" once per grant.
         lastGrant,
+        // The referral program (null: not set up). Only eligible accounts see it (rules.ts referralEligibility).
+        referral,
+        referralPremium: Boolean(mine?.referral_premium_until && Date.parse(mine.referral_premium_until) > now),
       })
+    }
+
+    if (action === 'popup-never' || action === 'seen' || action === 'reward-seen') {
+      if (req.method !== 'POST') return sendJson(res, 405, { error: 'method' })
+      if (!store || !ctx) return sendJson(res, 503, { error: 'not-configured' })
+      const token = bearer(req)
+      const user = token ? await store.userFromToken(token) : null
+      if (!user) return sendJson(res, 401, { error: 'unauthorized' })
+      const ok = await programAck(ctx, user.id, action, await readBody(req)).catch(() => false)
+      return sendJson(res, ok ? 200 : 409, { ok })
     }
 
     if (action === 'claim' || action === 'watched') {
@@ -329,6 +378,7 @@ export async function handleReferral(
       const user = token ? await store.userFromToken(token) : null
       if (!user) return sendJson(res, 401, { error: 'unauthorized' })
       const ipHash = hashIp(env.config.salt, clientIp(req))
+      const deviceHash = deviceHashOf(req, env.config.salt)
 
       if (action === 'claim') {
         const body = await readBody(req)
@@ -336,13 +386,20 @@ export async function handleReferral(
         if (!isInviteCode(code)) return sendJson(res, 400, { error: 'code' })
         const [referrer, existing] = await Promise.all([store.profileByCode(code), store.referralOf(user.id)])
         const emailNormalized = normalizeEmail(user.email)
+        const [referrerProgram, inboxFirstUser] = await Promise.all([
+          ctx && referrer ? ctx.program.programOf(referrer.user_id).catch(() => null) : Promise.resolve(null),
+          // known_emails (004): the inbox's first account ever, kept after a deletion.
+          trials && !existing ? trials.rememberInbox(emailNormalized, user.id).catch(() => null) : Promise.resolve(null),
+        ])
         const verdict = checkClaim({
           userId: user.id,
           email: user.email,
           createdAt: user.createdAt,
           openedAt: typeof body.openedAt === 'number' ? body.openedAt : null,
-          referrer: referrer ? { userId: referrer.user_id, emailNormalized: referrer.email_normalized } : null,
+          referrer: referrer ? { userId: referrer.user_id, emailNormalized: referrer.email_normalized, deviceHash: referrerProgram?.last_device_hash ?? null } : null,
           inboxTaken: await store.inboxTaken(emailNormalized, user.id),
+          inboxFirstUser,
+          deviceHash,
           alreadyReferred: existing !== null,
           now,
         })
@@ -350,18 +407,26 @@ export async function handleReferral(
         await ensureProfile(store, user, ipHash)
         if (!verdict.ok) {
           if (verdict.record && referrer) {
-            await store.insertReferral({ referrer_id: referrer.user_id, referred_user_id: user.id, status: 'rejected', reason: verdict.reason, ip_hash: ipHash })
+            const row = await store.insertReferral({ referrer_id: referrer.user_id, referred_user_id: user.id, status: 'rejected', reason: verdict.reason, ip_hash: ipHash })
+            if (row && ctx) await ctx.program.setReferralExtras(row.id, { device_hash: deviceHash, referred_masked: maskEmail(user.email) }).catch(() => undefined)
           }
           return sendJson(res, 200, { status: existing?.status ?? 'rejected', reason: verdict.reason })
         }
         const row = await store.insertReferral({ referrer_id: referrer!.user_id, referred_user_id: user.id, status: 'pending', reason: null, ip_hash: ipHash })
-        return sendJson(res, 200, { status: row ? 'pending' : 'rejected', reason: row ? null : 'already' })
+        if (!row) return sendJson(res, 200, { status: 'rejected', reason: 'already' })
+        if (ctx) {
+          await ctx.program.setReferralExtras(row.id, { device_hash: deviceHash, referred_masked: maskEmail(user.email) }).catch(() => undefined)
+          // Confirmed already (they confirmed, then signed in): it counts now.
+          return sendJson(res, 200, { status: await countReferral(ctx, row, user, ipHash, deviceHash), reason: null })
+        }
+        return sendJson(res, 200, { status: 'pending', reason: null })
       }
 
       // watched
       const referral = await store.referralOf(user.id)
       if (!referral) return sendJson(res, 200, { status: 'none' })
       if (referral.status !== 'pending') return sendJson(res, 200, { status: referral.status })
+      if (ctx) return sendJson(res, 200, { status: await countReferral(ctx, referral, user, ipHash, deviceHash) })
       const [fromIp, referrer, siblings] = await Promise.all([
         store.countedFromIp(ipHash, new Date(lagosDayStart(now)).toISOString()),
         store.getProfile(referral.referrer_id),
@@ -383,7 +448,6 @@ export async function handleReferral(
         ip_hash: ipHash,
         counted_at: verdict.result === 'counted' ? new Date(now).toISOString() : null,
       })
-      if (changed && verdict.result === 'counted') await grantRewards(env, store, referral.referrer_id, now, fetchImpl)
       return sendJson(res, 200, { status: changed ? verdict.result : 'counted' })
     }
   } catch {
@@ -655,7 +719,15 @@ async function handleAdFreeAdmin(
  * the Play popup, and every Premium account now (ad-free of their own, the
  * trial, AD_FREE_EMAILS; not the promo). Without migration 004: 503 'needs-migration'.
  */
-async function handlePremiumAdmin(env: ReferralEnv, req: IncomingMessage, res: ServerResponse, store: ReferralStore | null, trials: TrialStore | null, now: number) {
+async function handlePremiumAdmin(
+  env: ReferralEnv,
+  req: IncomingMessage,
+  res: ServerResponse,
+  store: ReferralStore | null,
+  trials: TrialStore | null,
+  ctx: ProgramContext | null,
+  now: number,
+) {
   if (!isAdmin({ redisUrl: '', redisToken: '', adminPassword: env.adminPassword }, req.headers.authorization)) {
     return sendJson(res, 401, { error: 'unauthorized' })
   }
@@ -664,6 +736,8 @@ async function handlePremiumAdmin(env: ReferralEnv, req: IncomingMessage, res: S
   const stats = await trials.stats(now, lagosDayStart(now), env.promo?.end ?? null).catch(() => null)
   if (!stats) return sendJson(res, 503, { error: 'needs-migration' })
   const ids = new Set(stats.premiumIds)
+  // The referral program (migration 007): null until it's run.
+  const referrals = ctx ? await programStats(ctx).catch(() => null) : null
   for (const allowed of env.config.adFreeEmails) {
     const user = await store.findUserByEmail(allowed).catch(() => null)
     if (user) ids.add(user.id)
@@ -680,5 +754,6 @@ async function handlePremiumAdmin(env: ReferralEnv, req: IncomingMessage, res: S
     tourSignups: stats.tourSignups ?? 0,
     tourSignupsToday: stats.tourSignupsToday ?? 0,
     premiumUsers: ids.size,
+    referrals,
   })
 }

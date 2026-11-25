@@ -22,6 +22,7 @@ type AdEvent =
   | 'tour-shown' | 'tour-done' | 'tour-skip' | 'tour-replay' | 'tour-signup'
   | 'explore-movies' | 'explore-series' | 'explore-dramas' | 'explore-football' | 'explore-anime' | 'explore-kdrama' | 'explore-nollywood'
   | 'nexloft-shown' | 'nexloft-close' | 'nexloft-talk-footer' | 'nexloft-talk-spotlight' | 'nexloft-site-footer' | 'nexloft-email'
+  | 'referral-popup-shown' | 'referral-popup-learn' | 'referral-popup-never' | 'referral-popup-close'
 
 type PlayerEvent = 'load' | 'nostart' | 'fallback' | 'limited'
 type PlayerCounts = Record<'nextstream' | 'embedmaster', Record<PlayerEvent, number>> & { calls: number }
@@ -664,6 +665,7 @@ function renderTour(ads: Record<AdEvent, number> | undefined) {
     ['ex-anime', 'explore-anime'], ['ex-kdrama', 'explore-kdrama'], ['ex-nollywood', 'explore-nollywood'],
     ['nx-shown', 'nexloft-shown'], ['nx-close', 'nexloft-close'], ['nx-talk-spotlight', 'nexloft-talk-spotlight'],
     ['nx-talk-footer', 'nexloft-talk-footer'], ['nx-site-footer', 'nexloft-site-footer'], ['nx-email', 'nexloft-email'],
+    ['rf-shown', 'referral-popup-shown'], ['rf-learn', 'referral-popup-learn'], ['rf-never', 'referral-popup-never'], ['rf-close', 'referral-popup-close'],
   ]
   for (const [id, event] of ids) $(id).textContent = ads ? String(ads[event] ?? 0) : '–'
 }
@@ -684,11 +686,17 @@ async function loadPremium() {
       welcomeSignupsToday?: number
       tourSignups?: number
       tourSignupsToday?: number
+      referrals?: { countedToday: number; completed: number; completedToday: number; suspectedToday: number; suspected: number } | null
       trial?: { enabled: boolean; start: string; hours: number; live?: boolean }
       error?: string
     }
     if (response.ok && typeof body.premiumUsers === 'number') {
       $('pr-users').textContent = body.premiumUsers.toLocaleString()
+      const rf = body.referrals
+      $('rf-today').textContent = rf ? String(rf.countedToday) : '–'
+      $('rf-completed').textContent = rf ? `${rf.completed.toLocaleString()} (${rf.completedToday} today)` : '–'
+      $('rf-abuse').textContent = rf ? `${rf.suspectedToday} today (${rf.suspected.toLocaleString()} in all)` : '–'
+      if (!rf) $('rf-note').textContent = 'Run supabase/migrations/007_referral_program.sql in Supabase → SQL Editor to switch the referral program on and see these numbers.'
       $('pr-trials-today').textContent = String(body.trialsToday ?? 0)
       $('pr-trials-active').textContent = String(body.activeTrials ?? 0)
       $('pr-play-signups').textContent = `${(body.playSignups ?? 0).toLocaleString()} (${body.playSignupsToday ?? 0} today)`

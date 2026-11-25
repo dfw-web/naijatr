@@ -147,7 +147,7 @@ export function TrialEndedHost() {
             className="promo__primary"
             onClick={() => {
               dismiss()
-              goToPage('invite')
+              goToPage('ad-free')
             }}
           >
             Stay ad-free

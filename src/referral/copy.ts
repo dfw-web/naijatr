@@ -2,6 +2,13 @@ import { lagosDay } from '../ads/adManager'
 
 /** The referral program's wording and the daily popup's once-a-day rule (src/referral/Invite.tsx). */
 
+/** The referral program's ready-made message for friends (/invite). */
+export const shareText = (link: string, trialDays = 7) =>
+  `I'm watching movies, series & live football on NAIJA TR 🎬⚽ Sign up free with my link and get ${trialDays} ${trialDays === 1 ? 'day' : 'days'} ad-free 👑 ${link}`
+
+/** "2 of 5 friends joined". */
+export const joinedText = (counted: number, goal: number) => `${counted} of ${goal} ${goal === 1 ? 'friend' : 'friends'} joined`
+
 export const shareMessage = (link: string) => `Join me on NAIJA TR 🍿⚽ Movies, series & live football. Sign up with my link 👉 ${link}`
 
 /** "3/5 friends joined. 2 more to unlock ad-free!" (progress towards the next unlock). */

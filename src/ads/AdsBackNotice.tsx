@@ -4,7 +4,7 @@ import { isTvMode } from '../tv/tvMode'
 import { useHoldNotices } from '../ui/noticeQueue'
 import { holdAdsThisTap, useOverlayOpen } from './adManager'
 import { goToPage } from '../account/pages'
-import { usePromoState } from '../referral/status'
+import { usePromoState, useReferralProgram } from '../referral/status'
 import { requestBuyOption } from '../referral/copy'
 import { FROM_PRICE, naira } from '../config/adFree'
 import '../referral/referral.css'
@@ -37,7 +37,7 @@ const noticeDue = () => ADS_ENABLED && !adsDisabled() && !isTvMode() && !seen()
 /**
  * "Ads are back": a slim card at the bottom, once per device, on a visit with
  * ads (not for ad-free accounts). It waits while another popup is open, and
- * goes away after 8 seconds or on OK. "Learn more" opens /invite.
+ * goes away after 8 seconds or on OK. "Go ad-free" opens /ad-free.
  */
 export function AdsBackNotice() {
   const [due, setDue] = useState(noticeDue)
@@ -45,7 +45,9 @@ export function AdsBackNotice() {
   const overlayOpen = useOverlayOpen()
   // Paused (and not counted as seen) during the Free Ad-Free Week.
   const promoWeek = usePromoState() === 'active'
-  const visible = due && ready && !overlayOpen && !promoWeek
+  // Accounts that may invite get the referral program's own "Ads are back…" popup instead.
+  const referral = useReferralProgram()?.eligible === true
+  const visible = due && ready && !overlayOpen && !promoWeek && !referral
   // Later cards (the monthly greeting) wait until this one is done.
   useHoldNotices(due && !promoWeek)
 
@@ -68,14 +70,14 @@ export function AdsBackNotice() {
       <p className="ads-back__text">
         📢 Ads are back on NAIJA TR to keep it free. Want it ad-free?{' '}
         <a
-          href="/invite"
+          href="/ad-free"
           className="ads-back__link"
           onClick={(event) => {
             event.preventDefault()
             holdAdsThisTap()
             setDue(false)
             requestBuyOption()
-            goToPage('invite')
+            goToPage('ad-free')
           }}
         >
           Go ad-free from {naira(FROM_PRICE)}

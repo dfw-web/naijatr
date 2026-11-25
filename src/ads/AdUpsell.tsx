@@ -26,13 +26,13 @@ export function AdUpsell() {
       <p className="ads-back__text">
         Too many ads? 😅 Go ad-free from {naira(FROM_PRICE)}{' '}
         <a
-          href="/invite"
+          href="/ad-free"
           className="ads-back__link"
           onClick={(event) => {
             event.preventDefault()
             holdAdsThisTap()
             closeUpsell()
-            goToPage('invite')
+            goToPage('ad-free')
           }}
         >
           👉 Go ad-free

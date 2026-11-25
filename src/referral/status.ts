@@ -46,6 +46,35 @@ export interface ReferralStatus {
   trialOnly?: boolean
   /** The welcome trial, for everyone: when it starts (the Play popup waits for it); null when it's off. */
   trial?: TrialInfo | null
+  /** The referral program (server/referral/program.ts); null or missing: not set up. */
+  referral?: ReferralProgram | null
+  /** 👑 Premium through the referral reward right now. */
+  referralPremium?: boolean
+}
+
+/** One friend who joined with the link: "j***@gmail.com". */
+export interface JoinedFriend {
+  name: string
+  at: string
+}
+
+export interface ReferralProgram {
+  /** May use it now: a free account whose welcome trial has ended, not completed yet. */
+  eligible: boolean
+  completed: boolean
+  /** Completed, and the "👑 You unlocked…" popup not seen yet. */
+  rewardDue: boolean
+  /** "Never show this again" on the daily popup (kept on the account). */
+  popupNever: boolean
+  goal: number
+  counted: number
+  joined: JoinedFriend[]
+  /** Joined since the last "🎉 … joined" toast. */
+  newJoins: JoinedFriend[]
+  /** https://www.naijatr.com/?ref=CODE (null when they can't use it). */
+  link: string | null
+  premiumDays: number
+  premiumUntil: string | null
 }
 
 export interface TrialInfo {
@@ -323,13 +352,14 @@ export const goalNow = () => status?.goal ?? storage.get<number>(GOAL_KEY) ?? DE
 
 // ---- The invited side: attach the link's code to the new account, then count it on a play. ----
 
-async function post(action: 'claim' | 'watched', body: unknown): Promise<{ status?: string } | null> {
+async function post(action: 'claim' | 'watched' | 'popup-never' | 'seen' | 'reward-seen', body: unknown): Promise<{ status?: string } | null> {
   const token = await accessToken()
   if (!token) return null
   try {
     const response = await fetch(`/api/referral/${action}`, {
       method: 'POST',
-      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      // The device's id: no self-referral from the referrer's own device, at most 2 a day from one device.
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', 'X-Device-Id': deviceId() },
       body: JSON.stringify(body),
       keepalive: true,
     })
@@ -337,6 +367,34 @@ async function post(action: 'claim' | 'watched', body: unknown): Promise<{ statu
   } catch {
     return null
   }
+}
+
+/** The server's last answer (null until it has answered this visit). */
+export const referralStatusNow = (): ReferralStatus | null => status
+
+/** The referral program now (null: not set up, or signed out). */
+export const referralProgramNow = (): ReferralProgram | null => (status?.signedIn ? (status.referral ?? null) : null)
+
+/** May use the referral program now (the popup, /invite, the menu links). */
+export const referralEligibleNow = () => referralProgramNow()?.eligible === true
+
+/** "Never show this again": kept on the account (and noted here at once). */
+export async function neverShowReferralPopup(): Promise<void> {
+  if (status?.referral) apply({ ...status, referral: { ...status.referral, popupNever: true } })
+  await post('popup-never', {})
+}
+
+/** The "🎉 … joined" toasts shown up to `counted` friends. */
+export async function referralJoinsSeen(counted: number): Promise<void> {
+  if (status?.referral) apply({ ...status, referral: { ...status.referral, newJoins: [] } })
+  await post('seen', { counted })
+}
+
+/** The reward's popup (or /invite's "You did it!") seen: the program goes for good after this. */
+export async function referralRewardSeen(options: { keepPage?: boolean } = {}): Promise<void> {
+  // /invite keeps showing "You did it!" until it's left; elsewhere it's gone at once.
+  if (status?.referral && !options.keepPage) apply({ ...status, referral: { ...status.referral, rewardDue: false, newJoins: [], link: null } })
+  await post('reward-seen', {})
 }
 
 let claiming: Promise<void> | null = null
@@ -425,6 +483,9 @@ export const usePromoState = () => useSyncExternalStore(subscribeReferralStatus,
 export const usePromo = () => useSyncExternalStore(subscribeReferralStatus, () => status?.promo ?? null, () => null)
 export const useUnlockDue = () => useSyncExternalStore(subscribeReferralStatus, () => unlockDue, () => false)
 export const useActivationDue = () => useSyncExternalStore(subscribeReferralStatus, () => activationDue, () => false)
+
+/** The referral program (re-read whenever the status changes). */
+export const useReferralProgram = () => useSyncExternalStore(subscribeReferralStatus, referralProgramNow, () => null)
 
 /** Test helper. */
 export function resetReferralStatus(next: ReferralStatus | null = null) {

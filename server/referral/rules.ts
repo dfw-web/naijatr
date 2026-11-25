@@ -17,13 +17,20 @@ export interface ReferralConfig {
   goal: number
   /** Days of ad-free per unlock (AD_FREE_DAYS, default 14). Never shown in promotions. */
   adFreeDays: number
-  /** Counted referrals per network (IP hash) per Lagos day; more are held for review (REFERRAL_IP_DAILY_LIMIT, default 3). */
+  /** Counted referrals per network (IP hash), and per device, per Lagos day; more are held for review (REFERRAL_IP_DAILY_LIMIT, default 2). */
   ipDailyLimit: number
+  /** Days of 👑 Premium for the one-time reward at `goal` (REFERRAL_PREMIUM_DAYS, default 7). */
+  premiumDays: number
+  /** Referrals counted from then on count towards the program (REFERRAL_PROGRAM_START; it came back on 2026-11-25). */
+  programStart: number
   /** Permanently ad-free accounts (AD_FREE_EMAILS, comma-separated), normalized. */
   adFreeEmails: string[]
   /** Salt for IP hashes (REFERRAL_SALT; else derived from the service key). */
   salt: string
 }
+
+/** When the referral program came back with its new rules (2026-11-25, Lagos). */
+export const DEFAULT_PROGRAM_START = '2026-11-25T00:00:00+01:00'
 
 const positiveInt = (raw: string | undefined, fallback: number) => {
   const n = Number(raw)
@@ -35,7 +42,9 @@ export function readReferralConfig(env: Record<string, string | undefined>): Ref
   return {
     goal: positiveInt(env.REFERRAL_GOAL, 5),
     adFreeDays: positiveInt(env.AD_FREE_DAYS, 14),
-    ipDailyLimit: positiveInt(env.REFERRAL_IP_DAILY_LIMIT, 3),
+    ipDailyLimit: positiveInt(env.REFERRAL_IP_DAILY_LIMIT, 2),
+    premiumDays: positiveInt(env.REFERRAL_PREMIUM_DAYS, 7),
+    programStart: [env.REFERRAL_PROGRAM_START, DEFAULT_PROGRAM_START].map((raw) => Date.parse(raw?.trim() ?? '')).find(Number.isFinite)!,
     adFreeEmails: (env.AD_FREE_EMAILS ?? '')
       .split(',')
       .map((email) => normalizeEmail(email))
@@ -97,7 +106,7 @@ export function extendAdFree(currentUntil: string | null | undefined, now: numbe
 
 // ---- Who counts ----
 
-export type ClaimRejection = 'self' | 'same-inbox' | 'duplicate-inbox' | 'not-new' | 'already' | 'unknown-code'
+export type ClaimRejection = 'self' | 'same-inbox' | 'same-device' | 'duplicate-inbox' | 'known-inbox' | 'not-new' | 'already' | 'unknown-code'
 
 export interface ClaimInput {
   userId: string
@@ -106,9 +115,13 @@ export interface ClaimInput {
   createdAt: number
   /** When the invite link was opened on this device (as the browser says; bounded by REF_TTL_MS). */
   openedAt: number | null
-  referrer: { userId: string; emailNormalized: string | null } | null
+  referrer: { userId: string; emailNormalized: string | null; deviceHash?: string | null } | null
   /** Another account already has this inbox (normalized). */
   inboxTaken: boolean
+  /** The first account ever seen with this inbox (known_emails, kept after a deletion), if known. */
+  inboxFirstUser?: string | null
+  /** This device's hashed id (X-Device-Id), if sent. */
+  deviceHash?: string | null
   /** This account already has a referral row. */
   alreadyReferred: boolean
   now: number
@@ -125,7 +138,10 @@ export function checkClaim(input: ClaimInput): { ok: true } | { ok: false; reaso
   if (input.referrer.userId === input.userId) return { ok: false, reason: 'self', record: true }
   const inbox = normalizeEmail(input.email)
   if (input.referrer.emailNormalized && input.referrer.emailNormalized === inbox) return { ok: false, reason: 'same-inbox', record: true }
+  if (input.deviceHash && input.referrer.deviceHash && input.deviceHash === input.referrer.deviceHash) return { ok: false, reason: 'same-device', record: true }
   if (input.inboxTaken) return { ok: false, reason: 'duplicate-inbox', record: true }
+  // An inbox that had an account here before (deleted since, or a Gmail dot / +tag variant): not new to NAIJA TR.
+  if (input.inboxFirstUser && input.inboxFirstUser !== input.userId) return { ok: false, reason: 'known-inbox', record: true }
   return { ok: true }
 }
 
@@ -135,6 +151,8 @@ export interface CountInput {
   emailConfirmed: boolean
   /** Referrals already counted today (Lagos) from this network. */
   countedFromIpToday: number
+  /** Referrals already counted today (Lagos) from this device (0 when unknown). */
+  countedFromDeviceToday?: number
   /** The network is the referrer's own (their last IP hash). */
   referrerSameIp: boolean
   /** Other referrals of this referrer from the same network. */
@@ -145,8 +163,9 @@ export interface CountInput {
 }
 
 /**
- * The invited account watched something: counted now, held for review (over
- * the network's daily limit), or nothing to do. Flags are for the admin.
+ * The invited account has confirmed its email: counted now, held for review
+ * (over the network's or the device's daily limit), or nothing to do (not
+ * pending, or not confirmed yet). Flags are for the admin.
  */
 export function checkCount(input: CountInput): { result: 'counted' | 'held' | 'skip'; flags: string[] } {
   if (input.status !== 'pending' || !input.emailConfirmed) return { result: 'skip', flags: [] }
@@ -155,6 +174,7 @@ export function checkCount(input: CountInput): { result: 'counted' | 'held' | 's
   if (input.siblingsSameIp >= 2) flags.push('shared-network')
   if (input.claimsLastHour >= 5) flags.push('burst')
   if (input.countedFromIpToday >= input.ipDailyLimit) return { result: 'held', flags: [...flags, 'ip-limit'] }
+  if ((input.countedFromDeviceToday ?? 0) >= input.ipDailyLimit) return { result: 'held', flags: [...flags, 'device-limit'] }
   return { result: 'counted', flags }
 }
 
@@ -222,3 +242,65 @@ export function rankWeek(rows: { referrer_id: string; counted_at: string | null 
 
 /** The week's winner: the top of the ranking, leaving out the disqualified. */
 export const weeklyWinner = (ranking: Ranked[], disqualified: Set<string>) => ranking.find((r) => !disqualified.has(r.userId)) ?? null
+
+// ---- The referral program (2026-11-25): who may invite, and the one-time reward ----
+
+/** Flags that mark a referral as suspected abuse on /admin/live (the same device or network). */
+export const ABUSE_FLAGS = ['referrer-network', 'shared-network', 'ip-limit', 'device-limit', 'burst']
+
+export interface EligibilityInput {
+  email: string
+  /** profiles.ad_free_until (paid, Give ad-free, old referral unlocks). */
+  adFreeUntil: string | null | undefined
+  /** profiles.welcome_trial_until (null: never had a trial). */
+  trialUntil: string | null | undefined
+  /** profiles.referral_premium_until. */
+  referralPremiumUntil?: string | null
+  completed: boolean
+  config: ReferralConfig
+  now: number
+}
+
+export type Ineligible = 'permanent' | 'premium' | 'no-trial' | 'in-trial' | 'completed'
+
+/**
+ * Who may use the referral program: a signed-in FREE account whose welcome
+ * trial (7-day, or the older 2-day) has ended. Not Premium (paid, AD_FREE_EMAILS,
+ * the reward itself), not still in the trial, not an account that never had
+ * one, and never again once it has completed the program.
+ */
+export function referralEligibility(input: EligibilityInput): { eligible: true } | { eligible: false; reason: Ineligible } {
+  const { now } = input
+  if (input.completed) return { eligible: false, reason: 'completed' }
+  if (input.email && input.config.adFreeEmails.includes(normalizeEmail(input.email))) return { eligible: false, reason: 'permanent' }
+  const running = (iso: string | null | undefined) => {
+    const end = iso ? Date.parse(iso) : NaN
+    return Number.isFinite(end) && end > now
+  }
+  if (running(input.adFreeUntil) || running(input.referralPremiumUntil)) return { eligible: false, reason: 'premium' }
+  const trialEnd = input.trialUntil ? Date.parse(input.trialUntil) : NaN
+  if (!Number.isFinite(trialEnd)) return { eligible: false, reason: 'no-trial' }
+  if (trialEnd > now) return { eligible: false, reason: 'in-trial' }
+  return { eligible: true }
+}
+
+/** The later of two end dates (either may be missing). */
+export function laterOf(a: string | null | undefined, b: string | null | undefined): string | null {
+  const ta = a ? Date.parse(a) : NaN
+  const tb = b ? Date.parse(b) : NaN
+  if (!Number.isFinite(ta)) return Number.isFinite(tb) ? b! : null
+  if (!Number.isFinite(tb)) return a!
+  return tb > ta ? b! : a!
+}
+
+/** "john@gmail.com" → "j***@gmail.com": enough for a friend to recognise, never the address. */
+export function maskEmail(email: string): string {
+  const trimmed = email.trim().toLowerCase()
+  const at = trimmed.lastIndexOf('@')
+  if (at <= 0) return '***'
+  return `${trimmed[0]}***${trimmed.slice(at)}`
+}
+
+/** The referrals that count towards the program: counted, from its start on. */
+export const programCounted = <T extends { status: string; counted_at: string | null }>(rows: T[], config: ReferralConfig): T[] =>
+  rows.filter((r) => r.status === 'counted' && r.counted_at !== null && Date.parse(r.counted_at) >= config.programStart)

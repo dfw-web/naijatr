@@ -37,8 +37,12 @@ export function hasStoredSession(): boolean {
   }
 }
 
+/** Tests: the token accessToken() gives (undefined: the real one). The test setup loads modules before a file's own mocks could. */
+export const tokenForTests: { value: string | null | undefined } = { value: undefined }
+
 /** The signed-in user's access token, for our own API (/api/referral); null when signed out. */
 export async function accessToken(): Promise<string | null> {
+  if (tokenForTests.value !== undefined) return tokenForTests.value
   if (!hasStoredSession()) return null
   try {
     const { data } = await (await getClient()).auth.getSession()

@@ -10,6 +10,7 @@ import { SearchSuggestions } from './SearchSuggestions'
 import { SUGGESTIONS_ID, suggestionId, useSuggestions } from '../search/useSuggestions'
 import { TelegramHeaderLink, TelegramMenuLink } from './Telegram'
 import { GoAdFreeButton } from '../referral/Invite'
+import { InviteFriendsLink } from '../referral/Program'
 import { NEW_SECTIONS, showNewBadges } from '../promo/newBadge'
 import { replayTour } from '../promo/welcomeStore'
 import { BottomNav } from './BottomNav'
@@ -131,6 +132,7 @@ export function Navbar({ links, activeId, query, onQueryChange, onNavigate, onSe
             <Sparkles aria-hidden="true" /> <span className="navbar__tour-label">Take the tour</span>
           </button>
           <TelegramMenuLink />
+          <InviteFriendsLink className="navbar__link navbar__link--menu-only navbar__invite" onOpen={() => setIsMenuOpen(false)} />
         </nav>
 
         <form

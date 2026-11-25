@@ -23,7 +23,8 @@ import { GreetingHost } from './components/Greeting'
 import { InstallAppHost } from './components/InstallApp'
 import { UpdateBar } from './components/UpdateBar'
 import { FeedbackHost } from './feedback/Feedback'
-import { ActivationNoticeHost, InvitePage, RenewReminderHost, UnlockNoticeHost } from './referral/Invite'
+import { ActivationNoticeHost, AdFreePage, RenewReminderHost, UnlockNoticeHost } from './referral/Invite'
+import { ReferralNoticeHost, ReferralPage, ReferralPopupHost } from './referral/Program'
 import { hashForView, NAV_LINKS, type NavLink, type View, viewFromHash } from './navigation'
 import type { MediaItem } from './types/media'
 import { AccountPage, MyListPage, PrivacyPage } from './account/AccountPages'
@@ -215,7 +216,9 @@ function App() {
         ) : page === 'privacy' ? (
           <PrivacyPage />
         ) : page === 'invite' || page === 'invite/rules' ? (
-          <InvitePage />
+          <ReferralPage />
+        ) : page === 'ad-free' ? (
+          <AdFreePage />
         ) : view === 'home' ? (
           <HomeView onSelect={setSelected} onBrowseTrending={() => handleNavigate(TRENDING_LINK)} onExplore={explore} />
         ) : (
@@ -268,6 +271,9 @@ function App() {
       <TrialEndedHost />
       {/* Signed-out visitors, on every page load: "Sign up free" (src/promo/welcomeStore.ts). */}
       <WelcomePopupHost />
+      {/* The referral program: "Ads are back" once a day for eligible accounts, the joined toast and the reward (src/referral/popupStore.ts). */}
+      <ReferralPopupHost />
+      <ReferralNoticeHost />
       {/* "Built by Nexloft Digital": once per device, after any popup (src/promo/nexloftStore.ts). */}
       <NexloftSpotlightHost />
 

@@ -13,6 +13,7 @@ const env = readReferralEnv({
   ADMIN_PASSWORD: 'admin-pw',
   AD_FREE_EMAILS: 'aaabswag@gmail.com,brunoeneh234@gmail.com',
   AD_FREE_DAYS: '14',
+  REFERRAL_IP_DAILY_LIMIT: '3',
   REFERRAL_SALT: 'salt',
 })
 
@@ -227,31 +228,8 @@ describe('the Free Ad-Free Week email (/admin/live)', () => {
   })
 })
 
-describe('counting and the ad-free unlock', () => {
-  it('counts after sign-up, confirmation and a watch; unlocks ad-free at 5 and stacks at 10', async () => {
-    fake.addUser('ada', 'ada@gmail.com', NOW - 30 * DAY_MS)
-    const code = await codeOf('ada')
-    for (let n = 1; n <= 4; n++) expect(await invite(code, n)).toBe('counted')
-    let status = (await call(fake, 'status', { token: 'token-ada' })).json
-    expect(status).toMatchObject({ counted: 4, adFree: false, rewards: 0, weekCount: 4 })
-
-    expect(await invite(code, 5)).toBe('counted')
-    status = (await call(fake, 'status', { token: 'token-ada' })).json
-    expect(status).toMatchObject({ counted: 5, adFree: true, permanent: false, rewards: 1 })
-    expect(status.adFreeUntil).toBe(new Date(NOW + 14 * DAY_MS).toISOString())
-
-    // Three days later, five more: added to what's left.
-    fake.clock.now = NOW + 3 * DAY_MS
-    for (let n = 6; n <= 10; n++) await invite(code, n)
-    status = (await call(fake, 'status', { token: 'token-ada' })).json
-    expect(status).toMatchObject({ counted: 10, rewards: 2 })
-    expect(status.adFreeUntil).toBe(new Date(NOW + 28 * DAY_MS).toISOString())
-
-    // And it ends.
-    fake.clock.now = NOW + 29 * DAY_MS
-    expect((await call(fake, 'ad-free', { token: 'token-ada' })).json.adFree).toBe(false)
-  })
-
+// The referral program's own rules and its reward: program.test.ts. These run without its store (migration 007 not run).
+describe('counting', () => {
   it('waits for the email to be confirmed, then counts on the next watch', async () => {
     fake.addUser('ada', 'ada@gmail.com', NOW - DAY_MS)
     const code = await codeOf('ada')

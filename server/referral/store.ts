@@ -451,3 +451,123 @@ export function supabaseTrialStore(env: SupabaseEnv, fetchImpl: typeof fetch = f
     },
   }
 }
+
+// ---- The referral program, brought back on 2026-11-25 (supabase/migrations/007_referral_program.sql) ----
+
+export interface ProgramProfile {
+  referral_premium_until: string | null
+  referral_completed: boolean
+  referral_completed_at: string | null
+  referral_popup_never: boolean
+  referral_seen: number
+  referral_reward_seen: boolean
+  last_device_hash: string | null
+}
+
+export interface ProgramReferral {
+  id: number
+  device_hash: string | null
+  referred_masked: string | null
+}
+
+export interface ProgramStats {
+  /** Referrals counted since midnight (Lagos). */
+  countedToday: number
+  /** Accounts that reached the goal and got the reward: all, and today's. */
+  completed: number
+  completedToday: number
+  /** Referrals held or flagged for the same device or network: today's, and all. */
+  suspectedToday: number
+  suspected: number
+}
+
+/**
+ * Its own interface, like TrialStore: everything here needs migration 007.
+ * Until it's run, every call fails and the site shows no referral program.
+ */
+export interface ProgramStore {
+  programOf(userId: string): Promise<ProgramProfile | null>
+  /** profiles.welcome_trial_until (004), for a referrer who isn't the one asking. */
+  trialUntilOf(userId: string): Promise<string | null>
+  /** Writes the account's program columns. */
+  patchProgram(userId: string, patch: Partial<ProgramProfile>): Promise<void>
+  /** The one-time reward: only while referral_completed is still false (never twice, even from two tabs). */
+  complete(userId: string, premiumUntil: string, at: string): Promise<boolean>
+  /** The device and masked email of these referrals. */
+  referralExtras(ids: number[]): Promise<ProgramReferral[]>
+  setReferralExtras(id: number, patch: Partial<Omit<ProgramReferral, 'id'>>): Promise<void>
+  /** Referrals counted since `since` from this device. */
+  countedFromDevice(deviceHash: string, since: string): Promise<number>
+  stats(dayStart: number, abuseFlags: string[]): Promise<ProgramStats>
+}
+
+const PROGRAM_COLUMNS = 'referral_premium_until,referral_completed,referral_completed_at,referral_popup_never,referral_seen,referral_reward_seen,last_device_hash'
+
+export function supabaseProgramStore(env: SupabaseEnv, fetchImpl: typeof fetch = fetch): ProgramStore {
+  const headers = (extra: Record<string, string> = {}) => ({
+    apikey: env.serviceKey,
+    Authorization: `Bearer ${env.serviceKey}`,
+    'Content-Type': 'application/json',
+    ...extra,
+  })
+  const rest = async <T>(path: string, init: RequestInit & { prefer?: string } = {}): Promise<T> => {
+    const response = await fetchImpl(`${env.url}/rest/v1/${path}`, { ...init, headers: headers(init.prefer ? { Prefer: init.prefer } : {}) })
+    if (!response.ok) throw Object.assign(new Error(`supabase ${response.status}`), { status: response.status })
+    const text = await response.text()
+    return (text ? JSON.parse(text) : null) as T
+  }
+  const count = async (path: string): Promise<number> => {
+    const response = await fetchImpl(`${env.url}/rest/v1/${path}`, { method: 'HEAD', headers: headers({ Prefer: 'count=exact' }) })
+    if (!response.ok) throw new Error(`supabase ${response.status}`)
+    return Number(/\/(\d+)$/.exec(response.headers.get('content-range') ?? '')?.[1] ?? 0)
+  }
+  const q = encodeURIComponent
+
+  return {
+    async programOf(userId) {
+      const rows = await rest<ProgramProfile[]>(`profiles?select=${PROGRAM_COLUMNS}&user_id=eq.${q(userId)}`)
+      return rows[0] ?? null
+    },
+    async trialUntilOf(userId) {
+      const rows = await rest<{ welcome_trial_until: string | null }[]>(`profiles?select=welcome_trial_until&user_id=eq.${q(userId)}`)
+      return rows[0]?.welcome_trial_until ?? null
+    },
+    async patchProgram(userId, patch) {
+      await rest(`profiles?user_id=eq.${q(userId)}`, {
+        method: 'PATCH',
+        prefer: 'return=minimal',
+        body: JSON.stringify({ ...patch, updated_at: new Date().toISOString() }),
+      })
+    },
+    async complete(userId, premiumUntil, at) {
+      const rows = await rest<{ user_id: string }[]>(`profiles?user_id=eq.${q(userId)}&referral_completed=eq.false&select=user_id`, {
+        method: 'PATCH',
+        prefer: 'return=representation',
+        body: JSON.stringify({ referral_completed: true, referral_completed_at: at, referral_premium_until: premiumUntil, updated_at: at }),
+      })
+      return rows.length > 0
+    },
+    async referralExtras(ids) {
+      if (ids.length === 0) return []
+      return rest<ProgramReferral[]>(`referrals?select=id,device_hash,referred_masked&id=in.(${ids.map(Number).join(',')})`)
+    },
+    async setReferralExtras(id, patch) {
+      await rest(`referrals?id=eq.${Number(id)}`, { method: 'PATCH', prefer: 'return=minimal', body: JSON.stringify(patch) })
+    },
+    countedFromDevice(deviceHash, since) {
+      return count(`referrals?device_hash=eq.${q(deviceHash)}&status=eq.counted&counted_at=gte.${q(since)}`)
+    },
+    async stats(dayStart, abuseFlags) {
+      const day = q(new Date(dayStart).toISOString())
+      const suspect = `or=(status.eq.held,reason.eq.same-device,flags.ov.{${abuseFlags.join(',')}})`
+      const [countedToday, completed, completedToday, suspectedToday, suspected] = await Promise.all([
+        count(`referrals?status=eq.counted&counted_at=gte.${day}`),
+        count('profiles?referral_completed=eq.true'),
+        count(`profiles?referral_completed=eq.true&referral_completed_at=gte.${day}`),
+        count(`referrals?${suspect}&created_at=gte.${day}`),
+        count(`referrals?${suspect}`),
+      ])
+      return { countedToday, completed, completedToday, suspectedToday, suspected }
+    },
+  }
+}

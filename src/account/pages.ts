@@ -1,7 +1,8 @@
 /**
  * The account's own pages, at their own paths (Vercel serves index.html for
  * them). auth/confirm and auth/reset are where the email links land; invite
- * and invite/rules are the referral program's (src/referral/Invite.tsx).
+ * (and invite/rules, the same page) is the referral program's
+ * (src/referral/Program.tsx); ad-free is buying it (src/referral/Invite.tsx).
  *
  * The auth pages (/login, /signup, /auth/confirm, /auth/reset,
  * /auth/set-password) and /account are always opened with a full page load,
@@ -19,13 +20,14 @@ export type Page =
   | 'auth/set-password'
   | 'invite'
   | 'invite/rules'
+  | 'ad-free'
 
-const PAGES: Page[] = ['my-list', 'account', 'privacy', 'login', 'signup', 'auth/confirm', 'auth/reset', 'auth/set-password', 'invite', 'invite/rules']
+const PAGES: Page[] = ['my-list', 'account', 'privacy', 'login', 'signup', 'auth/confirm', 'auth/reset', 'auth/set-password', 'invite', 'invite/rules', 'ad-free']
 
 /** The auth pages: never an ad script, opened only by a full page load. */
 export const AUTH_PAGES: Page[] = ['login', 'signup', 'auth/confirm', 'auth/reset', 'auth/set-password']
-/** Those, and /account (Sign out, delete account): opened only by a full page load, never an ad script. */
-export const NO_AD_SCRIPT_PAGES: Page[] = [...AUTH_PAGES, 'account']
+/** Those, /account (Sign out, delete account) and /invite (the referral page): opened only by a full page load, never an ad script. */
+export const NO_AD_SCRIPT_PAGES: Page[] = [...AUTH_PAGES, 'account', 'invite', 'invite/rules']
 
 export const pageFromPath = (pathname: string): Page | null => {
   const name = pathname.replace(/^\/+|\/+$/g, '')
@@ -96,7 +98,7 @@ export function authPageUrl(page: Page, next = currentPage()): string {
  * (/auth/confirm) too.
  */
 export function goToAuthPage(page: Page, next = currentPage()): void {
-  if (page === 'account') return pageLoad.assign('/account')
+  if (page === 'account' || page === 'invite' || page === 'invite/rules') return pageLoad.assign(`/${page}`)
   try {
     localStorage.setItem(NEXT_KEY, next)
   } catch {

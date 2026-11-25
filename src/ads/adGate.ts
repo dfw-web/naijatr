@@ -11,35 +11,44 @@
  * No imports: everything ad-related can depend on it.
  */
 
-let held = false
-let timer: number | undefined
+/**
+ * Who holds it: the welcome popup and the tour share the default key (as
+ * before); the referral program's daily popup holds its own ("referral"), so
+ * one releasing never lets ads in while the other still needs them away.
+ */
+const holds = new Set<string>()
+const timers = new Map<string, number>()
 const waiting = new Set<() => void>()
 
 /** True when ads may load and open now. */
-export const adsAllowedNow = (): boolean => !held
+export const adsAllowedNow = (): boolean => holds.size === 0
 
-/** Holds every ad until releaseAds. */
-export function holdAds(): void {
-  window.clearTimeout(timer)
-  held = true
+/** Holds every ad until releaseAds (with the same key). */
+export function holdAds(key = 'default'): void {
+  window.clearTimeout(timers.get(key))
+  timers.delete(key)
+  holds.add(key)
 }
 
-/** Lets ads load again, now or after `delayMs`. */
-export function releaseAds(delayMs = 0): void {
-  window.clearTimeout(timer)
+/** Lets ads load again (as far as `key` goes), now or after `delayMs`. */
+export function releaseAds(delayMs = 0, key = 'default'): void {
+  window.clearTimeout(timers.get(key))
+  timers.delete(key)
   const open = () => {
-    held = false
+    timers.delete(key)
+    holds.delete(key)
+    if (holds.size > 0) return
     const due = [...waiting]
     waiting.clear()
     for (const fn of due) fn()
   }
-  if (delayMs > 0) timer = window.setTimeout(open, delayMs)
+  if (delayMs > 0) timers.set(key, window.setTimeout(open, delayMs))
   else open()
 }
 
 /** Runs `fn` once ads are allowed (now, if they are). Returns a cancel. */
 export function whenAdsAllowed(fn: () => void): () => void {
-  if (!held) {
+  if (holds.size === 0) {
     fn()
     return () => undefined
   }
@@ -49,7 +58,8 @@ export function whenAdsAllowed(fn: () => void): () => void {
 
 /** Test helper. */
 export function resetAdGate(): void {
-  window.clearTimeout(timer)
-  held = false
+  for (const timer of timers.values()) window.clearTimeout(timer)
+  timers.clear()
+  holds.clear()
   waiting.clear()
 }

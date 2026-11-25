@@ -1,5 +1,5 @@
 import { normalizeEmail } from '../referral/rules.js'
-import type { AdFreeGrant, AuthUser, Profile, Referral, ReferralStore, WeekDecision } from '../referral/store.js'
+import type { AdFreeGrant, AuthUser, Profile, ProgramProfile, ProgramReferral, ProgramStore, Referral, ReferralStore, TrialStore, WeekDecision, WelcomeTrial } from '../referral/store.js'
 
 export const NOW = Date.UTC(2026, 10, 4, 12)
 
@@ -115,3 +115,94 @@ export function fakeStore(now = NOW) {
   return { store, users, profiles, referrals, decisions, grants, clock, addUser }
 }
 
+
+/**
+ * Migrations 004 and 007, in memory, next to fakeStore: each account's welcome
+ * trial end (set `trialUntil` directly, or a new account gets one as on the
+ * site), known_emails, and the referral program's columns.
+ */
+export function fakeProgram(referral: ReturnType<typeof fakeStore>) {
+  const trialUntil = new Map<string, string | null>()
+  const known = new Map<string, string>()
+  const inboxTrials = new Map<string, WelcomeTrial>()
+  const programs = new Map<string, ProgramProfile>()
+  const extras = new Map<number, ProgramReferral>()
+  const blank = (): ProgramProfile => ({
+    referral_premium_until: null,
+    referral_completed: false,
+    referral_completed_at: null,
+    referral_popup_never: false,
+    referral_seen: 0,
+    referral_reward_seen: false,
+    last_device_hash: null,
+  })
+  const trials: TrialStore = {
+    async trialOf(userId) {
+      if (!referral.profiles.has(userId)) return null
+      return { welcome_trial_until: trialUntil.get(userId) ?? null, signup_source: null }
+    },
+    async rememberInbox(inbox, userId) {
+      if (!known.has(inbox)) known.set(inbox, userId)
+      return known.get(inbox)!
+    },
+    async trialForInbox(inbox) {
+      return inboxTrials.get(inbox) ?? null
+    },
+    async deviceHadTrial(device, except) {
+      return [...inboxTrials.values()].some((t) => t.device_hash === device && t.email_normalized !== except)
+    },
+    async insertTrial(row) {
+      if (inboxTrials.has(row.email_normalized)) return false
+      inboxTrials.set(row.email_normalized, { ...row, created_at: new Date(referral.clock.now).toISOString() })
+      return true
+    },
+    async setTrialUntil(userId, until) {
+      trialUntil.set(userId, until)
+    },
+    async setSignupSource() {},
+    async stats() {
+      return { startedToday: 0, active: 0, playSignups: 0, playSignupsToday: 0, welcomeSignupsPromo: 0, welcomeSignupsAfter: 0, welcomeSignupsToday: 0, premiumIds: [] }
+    },
+  }
+  const program: ProgramStore = {
+    async programOf(userId) {
+      if (!referral.profiles.has(userId)) return null
+      return { ...blank(), ...programs.get(userId) }
+    },
+    async trialUntilOf(userId) {
+      return trialUntil.get(userId) ?? null
+    },
+    async patchProgram(userId, patch) {
+      if (!referral.profiles.has(userId)) return
+      programs.set(userId, { ...blank(), ...programs.get(userId), ...patch })
+    },
+    async complete(userId, until, at) {
+      const p = { ...blank(), ...programs.get(userId) }
+      if (p.referral_completed) return false
+      programs.set(userId, { ...p, referral_completed: true, referral_completed_at: at, referral_premium_until: until })
+      return true
+    },
+    async referralExtras(ids) {
+      return ids.map((id) => extras.get(id)).filter((x): x is ProgramReferral => Boolean(x))
+    },
+    async setReferralExtras(id, patch) {
+      extras.set(id, { id, device_hash: null, referred_masked: null, ...extras.get(id), ...patch })
+    },
+    async countedFromDevice(device, since) {
+      return referral.referrals.filter((r) => extras.get(r.id)?.device_hash === device && r.status === 'counted' && r.counted_at! >= since).length
+    },
+    async stats(dayStart, abuseFlags) {
+      const day = new Date(dayStart).toISOString()
+      const suspect = referral.referrals.filter((r) => r.status === 'held' || r.reason === 'same-device' || r.flags.some((f) => abuseFlags.includes(f)))
+      const done = [...programs.values()].filter((p) => p.referral_completed)
+      return {
+        countedToday: referral.referrals.filter((r) => r.status === 'counted' && r.counted_at! >= day).length,
+        completed: done.length,
+        completedToday: done.filter((p) => p.referral_completed_at! >= day).length,
+        suspectedToday: suspect.filter((r) => r.created_at >= day).length,
+        suspected: suspect.length,
+      }
+    },
+  }
+  return { trials, program, trialUntil, known, programs, extras }
+}

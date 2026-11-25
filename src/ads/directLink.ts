@@ -17,9 +17,9 @@ export const adTiming = { blockCheckMs: 1000 }
 const NO_ADS_KEY = 'naijatr.noads'
 // Dev machines and phones on the home network (vite --host): never a real visit.
 const LOCAL_HOST = /^(localhost|127\.|0\.0\.0\.0$|\[::1\]$|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)|\.local$/
-// Pages that never show ads: the admin pages, the invite pages (/invite/*), and
+// Pages that never show ads: the admin pages, the invite pages (/invite/*), buying ad-free (/ad-free), and
 // the auth pages (/login, /signup, /auth/*: the email links land there too).
-const NO_ADS_PATH = /^\/(admin(\/|$)|invite(\/|$)|login\/?$|signup\/?$|auth(\/|$)|account\/?$|privacy\/?$)/
+const NO_ADS_PATH = /^\/(admin(\/|$)|invite(\/|$)|ad-free\/?$|login\/?$|signup\/?$|auth(\/|$)|account\/?$|privacy\/?$)/
 
 /** ?noads=1 (in the query or the #/route) turns ads off for the session; ?noads=0 turns them back on. */
 function noAdsFlag(url: URL): boolean {

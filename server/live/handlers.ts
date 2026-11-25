@@ -69,6 +69,8 @@ export const AD_EVENTS = [
   'explore-movies', 'explore-series', 'explore-dramas', 'explore-football', 'explore-anime', 'explore-kdrama', 'explore-nollywood',
   // "Built by Nexloft Digital" (src/promo/nexloftStore.ts): the spotlight, and taps in it and the footer band.
   'nexloft-shown', 'nexloft-close', 'nexloft-talk-footer', 'nexloft-talk-spotlight', 'nexloft-site-footer', 'nexloft-email',
+  // The referral program's daily "Ads are back" popup (src/referral/popupStore.ts).
+  'referral-popup-shown', 'referral-popup-learn', 'referral-popup-never', 'referral-popup-close',
 ] as const
 /** Set the first time the second Multitag loads. */
 const AD_TEST_KEY = 'ads:test:306795'

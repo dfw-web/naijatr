@@ -6,7 +6,9 @@ import {
   checkCount,
   extendAdFree,
   lagosWeek,
+  maskEmail,
   normalizeEmail,
+  referralEligibility,
   rankWeek,
   readReferralConfig,
   rewardsDue,
@@ -32,7 +34,7 @@ describe('Gmail normalization', () => {
 
 describe('config', () => {
   it('defaults to 5 referrals and 14 days, and reads the env', () => {
-    expect(readReferralConfig({})).toMatchObject({ goal: 5, adFreeDays: 14, ipDailyLimit: 3, adFreeEmails: [] })
+    expect(readReferralConfig({})).toMatchObject({ goal: 5, adFreeDays: 14, ipDailyLimit: 2, premiumDays: 7, programStart: Date.parse('2026-11-25T00:00:00+01:00'), adFreeEmails: [] })
     expect(readReferralConfig({ REFERRAL_GOAL: '3', AD_FREE_DAYS: '30', REFERRAL_IP_DAILY_LIMIT: '10' })).toMatchObject({ goal: 3, adFreeDays: 30, ipDailyLimit: 10 })
     expect(readReferralConfig({ REFERRAL_GOAL: 'x', AD_FREE_DAYS: '-1' })).toMatchObject({ goal: 5, adFreeDays: 14 })
   })
@@ -163,5 +165,52 @@ describe('weekly mystery prize', () => {
     expect(weeklyWinner(ranking, new Set())?.userId).toBe('a')
     expect(weeklyWinner(ranking, new Set(['a']))?.userId).toBe('b')
     expect(weeklyWinner([], new Set())).toBeNull()
+  })
+})
+
+describe('the referral program (2026-11-25)', () => {
+  const base = { email: 'ada@gmail.com', adFreeUntil: null, completed: false, config, now: NOW }
+  const iso = (ms: number) => new Date(ms).toISOString()
+
+  it('is for free accounts whose welcome trial has ended', () => {
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW - 1) })).toEqual({ eligible: true })
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW + DAY_MS) })).toEqual({ eligible: false, reason: 'in-trial' })
+    expect(referralEligibility({ ...base, trialUntil: null })).toEqual({ eligible: false, reason: 'no-trial' })
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW - DAY_MS), adFreeUntil: iso(NOW + DAY_MS) })).toEqual({ eligible: false, reason: 'premium' })
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW - DAY_MS), referralPremiumUntil: iso(NOW + DAY_MS) })).toMatchObject({ eligible: false })
+    expect(referralEligibility({ ...base, email: 'o.w.n.e.r@gmail.com', trialUntil: iso(NOW - DAY_MS) })).toEqual({ eligible: false, reason: 'permanent' })
+    // Once completed, never again (even after the reward has ended).
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW - DAY_MS), completed: true, referralPremiumUntil: iso(NOW - 1) })).toEqual({ eligible: false, reason: 'completed' })
+    // Paid ad-free that has ended: free again.
+    expect(referralEligibility({ ...base, trialUntil: iso(NOW - DAY_MS), adFreeUntil: iso(NOW - 1) })).toEqual({ eligible: true })
+  })
+
+  it('masks a friend’s email', () => {
+    expect(maskEmail('John.Doe@Gmail.com')).toBe('j***@gmail.com')
+    expect(maskEmail('x')).toBe('***')
+  })
+
+  it('refuses the referrer’s own device and an inbox known before', () => {
+    const input: ClaimInput = {
+      userId: 'new',
+      email: 'new@gmail.com',
+      createdAt: NOW - 60_000,
+      openedAt: NOW - 3_600_000,
+      referrer: { userId: 'ada', emailNormalized: 'ada@gmail.com', deviceHash: 'dev-1' },
+      inboxTaken: false,
+      alreadyReferred: false,
+      now: NOW,
+    }
+    expect(checkClaim(input)).toEqual({ ok: true })
+    expect(checkClaim({ ...input, deviceHash: 'dev-1' })).toMatchObject({ ok: false, reason: 'same-device', record: true })
+    expect(checkClaim({ ...input, inboxFirstUser: 'someone-else' })).toMatchObject({ ok: false, reason: 'known-inbox' })
+    expect(checkClaim({ ...input, inboxFirstUser: 'new' })).toEqual({ ok: true })
+  })
+
+  it('holds a third count from one device in a day', () => {
+    const input: CountInput = { status: 'pending', emailConfirmed: true, countedFromIpToday: 0, referrerSameIp: false, siblingsSameIp: 0, claimsLastHour: 0, ipDailyLimit: 2 }
+    expect(checkCount({ ...input, countedFromDeviceToday: 1 }).result).toBe('counted')
+    expect(checkCount({ ...input, countedFromDeviceToday: 2 })).toEqual({ result: 'held', flags: ['device-limit'] })
+    expect(checkCount({ ...input, emailConfirmed: false }).result).toBe('skip')
   })
 })
