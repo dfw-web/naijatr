@@ -485,6 +485,17 @@ const subscribe = (listener: () => void) => {
 
 /** The account's status now (outside React). */
 export const accountStatusNow = () => state.status
+/** The signed-in user now (outside React), and changes to it. */
+export const accountUserNow = () => (state.status === 'signedIn' ? state.user : null)
+export const onAccountChange = subscribe
+
+/** The signed-in user's access token, for our own /api calls that check who it is; null when signed out. */
+export async function accessToken(): Promise<string | null> {
+  if (state.status !== 'signedIn') return null
+  const client = await getClient()
+  const { data } = await client.auth.getSession()
+  return data.session?.access_token ?? null
+}
 export const useAccount = () => useSyncExternalStore(subscribe, () => state, () => state)
 /** On /login or /signup: its tab (popups stay away there); null elsewhere. */
 export const useSignInSheet = () => useSyncExternalStore(subscribePath, sheetFromPath, () => null)

@@ -24,6 +24,7 @@ import { footballApi } from './server/football/vite.ts'
 import { dramasApi } from './server/dramas/vite.ts'
 import { handleSubtitles, readSubtitlesEnv } from './server/subtitles/handlers.ts'
 import { TELEGRAM_CHANNEL_URL } from './src/config/telegram.ts'
+import { parseSeasonalMode, SEASON } from './src/config/seasonal.ts'
 
 /**
  * The auth pages' Content-Security-Policy (vercel.json), sent by the dev and
@@ -70,6 +71,16 @@ function telegramPage(): Plugin {
     configureServer: (server) => void server.middlewares.use(rewrite),
     configurePreviewServer: (server) => void server.middlewares.use(rewrite),
   }
+}
+
+/**
+ * The Christmas theme's dates and SEASONAL_THEME (src/config/seasonal.ts) for
+ * index.html's splash, which decides on its Santa hat and snow before any of the
+ * app's code has loaded.
+ */
+function seasonalSplash(mode: string): Plugin {
+  const season = JSON.stringify({ mode, start: SEASON.start, end: SEASON.end })
+  return { name: 'seasonal-splash', transformIndexHtml: (html) => html.replace('"%NT_SEASON%"', season) }
 }
 
 /**
@@ -202,6 +213,8 @@ export default defineConfig(({ mode }) => {
   // naijatr-download-worker jobs (/api/download/job...): WORKER_API_KEY stays server-side.
   const workerDownloads = readWorkerDownloadConfig(env)
 
+  const seasonalMode = mode === 'test' ? 'off' : parseSeasonalMode(env.SEASONAL_THEME)
+
   const tmdbProxy: Record<string, ProxyOptions> = {
     '/api/tmdb': {
       target: 'https://api.themoviedb.org',
@@ -217,7 +230,7 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
-    plugins: [react(), authPageHeaders(), nonBlockingAppCss(), swBuildId(), telegramPage(), nextStreamPlayback(nextStream, moviebox, workerDownloads), searchIndexApi(env), subtitlesApi(env), footballApi(env.API_FOOTBALL_KEY?.trim() ?? '', env.RAPIDAPI_KEY?.trim() ?? ''), dramasApi(env)],
+    plugins: [react(), authPageHeaders(), nonBlockingAppCss(), swBuildId(), telegramPage(), seasonalSplash(seasonalMode), nextStreamPlayback(nextStream, moviebox, workerDownloads), searchIndexApi(env), subtitlesApi(env), footballApi(env.API_FOOTBALL_KEY?.trim() ?? '', env.RAPIDAPI_KEY?.trim() ?? ''), dramasApi(env)],
     define: {
       __TMDB_ENABLED__: JSON.stringify(tmdbEnabled),
       __PLAYBACK_ENABLED__: JSON.stringify(playback),
@@ -226,6 +239,8 @@ export default defineConfig(({ mode }) => {
       __MULTITAG_2_ENABLED__: JSON.stringify(env.MULTITAG_2_ENABLED?.trim().toLowerCase() !== 'false'),
       // Our subtitles' UI (src/config/subtitles.ts): the server's SUBTITLES_ENABLED switch; on in tests.
       __SUBTITLES_ENABLED__: JSON.stringify(mode === 'test' || env.SUBTITLES_ENABLED?.trim().toLowerCase() === 'true'),
+      // The Christmas theme (src/config/seasonal.ts): SEASONAL_THEME auto / on / off; off in unit tests (its own tests pass a mode).
+      __SEASONAL_THEME__: JSON.stringify(seasonalMode),
     },
     // Smart TVs run old Chromium (2019+ Samsung/LG: Chromium 64-94), so the
     // bundle is compiled down for them; src/tv/polyfills.ts fills the APIs.

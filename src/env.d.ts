@@ -13,3 +13,6 @@ declare const __MULTITAG_2_ENABLED__: boolean
 
 /** Our own subtitles are on (SUBTITLES_ENABLED=true; always on in tests). Defined in vite.config.ts. */
 declare const __SUBTITLES_ENABLED__: boolean
+
+/** SEASONAL_THEME: "auto" (default), "on" or "off" for the Christmas theme (src/config/seasonal.ts). Defined in vite.config.ts. */
+declare const __SEASONAL_THEME__: string

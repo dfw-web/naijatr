@@ -33,6 +33,7 @@ describe('/api/account', () => {
       serviceKey: 'k',
       adminPassword: '',
       promo: null,
+      seasonal: expect.objectContaining({ supabaseUrl: 'https://x.supabase.co', supabaseKey: 'k' }),
     })
   })
 

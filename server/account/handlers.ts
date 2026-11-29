@@ -2,6 +2,8 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import { isAdmin, lagosDay } from '../live/handlers.js'
 import { promoInfo, readPromo, type PromoInfo, type PromoWindow } from '../promo.js'
 import { normalizeEmail } from '../referral/rules.js'
+import { readRedisEnv } from '../redis.js'
+import { handleSeasonal, readSeasonalEnv, type SeasonalEnv } from '../seasonal.js'
 
 /**
  * /api/account/{delete,stats,email-status}: the parts of the optional accounts that need
@@ -21,6 +23,9 @@ import { normalizeEmail } from '../referral/rules.js'
  * Needs SUPABASE_SERVICE_ROLE_KEY in Vercel (Settings → Environment
  * Variables, Production + Preview). No VITE_ prefix: it must never reach the
  * browser. Without it both answer 503 { error: 'not-configured' }.
+ *
+ * Also /api/account/seasonal and /seasonal-sim: the Christmas theme's owner
+ * preview and /admin/live's date simulator (server/seasonal.ts).
  */
 
 export interface AccountEnv {
@@ -28,6 +33,8 @@ export interface AccountEnv {
   serviceKey: string
   adminPassword: string
   promo: PromoWindow | null
+  /** The Christmas theme's owner preview and date simulator (server/seasonal.ts). */
+  seasonal?: SeasonalEnv
 }
 
 export function readAccountEnv(env: Record<string, string | undefined>): AccountEnv {
@@ -36,6 +43,7 @@ export function readAccountEnv(env: Record<string, string | undefined>): Account
     serviceKey: (env.SUPABASE_SERVICE_ROLE_KEY ?? '').trim(),
     adminPassword: env.ADMIN_PASSWORD ?? '',
     promo: readPromo(env),
+    seasonal: readSeasonalEnv(env, readRedisEnv(env)),
   }
 }
 
@@ -225,5 +233,6 @@ export async function handleAccount(
     const result = await emailStatus(env, email, fetchImpl).catch(() => null)
     return result ? sendJson(res, 200, result) : sendJson(res, 502, { error: 'upstream' })
   }
+  if (env.seasonal && (await handleSeasonal(env.seasonal, action, req, res, fetchImpl))) return
   sendJson(res, 404, { error: 'not-found' })
 }

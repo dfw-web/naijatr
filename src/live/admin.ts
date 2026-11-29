@@ -11,6 +11,7 @@ import { initAdFree, loadAdFree } from './adFree'
 import { AD_LEVEL, AD_RULES, MULTITAG, MULTITAG_2 } from '../config/ads'
 import { initPromoEmail } from './promoEmail'
 import { initDramasSwitch, loadDramasSwitch } from './dramasSwitch'
+import { initSeasonalSim, loadSeasonalSim } from './seasonalSim'
 
 export const REFRESH_MS = 30_000
 const PASSWORD_KEY = 'naijatr.admin.password'
@@ -733,6 +734,7 @@ async function start() {
   // Give ad-free: loaded once on unlock (and after each change), not on every refresh.
   void loadAdFree()
   void loadDramasSwitch()
+  void loadSeasonalSim()
   window.clearInterval(timer)
   timer = window.setInterval(() => {
     if (document.visibilityState !== 'hidden') void refresh()
@@ -743,6 +745,7 @@ export function initAdmin() {
   initAdFree(() => password)
   initPromoEmail(() => password)
   initDramasSwitch(() => password)
+  initSeasonalSim(() => password)
   // Clears one title's cached subtitles on the server (a stale "No subtitles found", a bad file).
   $('rq-check').addEventListener('click', () => void checkRequestsNow())
   $('sb-flush').addEventListener('submit', (event) => {

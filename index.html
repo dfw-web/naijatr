@@ -198,6 +198,23 @@
       .nt-splash--quick .nt-splash__tile, .nt-splash--quick .nt-splash__ring, .nt-splash--quick .nt-splash__spin, .nt-splash--quick .nt-splash__arc { animation-delay: 0.9s; }
       .nt-splash--quick .nt-splash__tip { animation-delay: 1.3s; }
       .nt-splash--quick .nt-splash__sparks i { animation-delay: calc(1.1s + var(--i) * 0.47s); }
+      /* Christmas (src/config/seasonal.ts; the script under the splash adds nt-splash--xmas): a Santa hat on the
+         tile's N, arriving with "NT", and light snow falling. Hidden (and still) the rest of the year. */
+      .nt-splash__hat, .nt-splash__snow { display: none; }
+      .nt-splash--xmas .nt-splash__hat {
+        display: block; position: absolute; left: -9px; top: -24px; width: 46px; height: 37px; opacity: 0; transform: rotate(-16deg);
+        filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); animation: nt-in 120ms ease-out 900ms forwards;
+      }
+      .nt-splash--xmas.nt-splash--quick .nt-splash__hat { animation-delay: 450ms; }
+      .nt-splash--xmas .nt-splash__snow { display: block; inset: 0; pointer-events: none; }
+      .nt-splash__snow i {
+        position: absolute; top: -10px; width: 6px; height: 6px; border-radius: 50%; background: #fff; opacity: 0.8;
+        animation: nt-snow 3.6s linear infinite; animation-delay: calc(var(--s) * -0.45s);
+      }
+      .nt-splash__snow i:nth-child(3n) { width: 4px; height: 4px; opacity: 0.6; animation-duration: 4.6s; }
+      .nt-splash__snow i:nth-child(4n) { width: 3px; height: 3px; opacity: 0.5; animation-duration: 5.4s; }
+      @keyframes nt-snow { from { transform: translate(0, 0); } to { transform: translate(24px, 110vh); } }
+      .is-leaving .nt-splash__hat { animation: nt-out-fast 160ms ease-out var(--at) forwards; }
       /* Short, wide screens (a phone in landscape): a little smaller. Big TVs: bigger. */
       @media (max-height: 420px) { .nt-splash__stage { transform: scale(0.85); } }
       .tv-mode .nt-splash__stage { transform: scale(1.5); }
@@ -210,6 +227,8 @@
         .nt-splash__beam, .nt-splash__pool, .nt-splash__flag { opacity: 1; }
         .nt-splash__drop, .nt-splash__ring, .nt-splash__sparks, .nt-splash__shine { display: none; }
         .nt-splash__reveal, .nt-splash__reveal svg { transform: none; }
+        .nt-splash__snow { display: none !important; }
+        .nt-splash--xmas .nt-splash__hat { opacity: 1; }
       }
     </style>
     <link rel="preconnect" href="https://picsum.photos" />
@@ -223,6 +242,7 @@
         <div class="nt-splash__beam"></div>
         <div class="nt-splash__pool"></div>
         <div class="nt-splash__grain"></div>
+        <div class="nt-splash__snow"><i style="left:6%;--s:0"></i><i style="left:18%;--s:1"></i><i style="left:29%;--s:2"></i><i style="left:41%;--s:3"></i><i style="left:52%;--s:4"></i><i style="left:63%;--s:5"></i><i style="left:74%;--s:6"></i><i style="left:86%;--s:7"></i><i style="left:94%;--s:8"></i><i style="left:35%;--s:9"></i></div>
       </div>
       <div class="nt-splash__scene">
         <div class="nt-splash__stage">
@@ -242,6 +262,7 @@
               <span class="nt-splash__nt"><span class="nt-splash__reveal"><svg viewBox="0 0 64 64"><path d="M8 18h7l8 16V18h6v28h-6l-8-16v16H8z" fill="#fff" stroke="#008751" stroke-width="1.5" /><path d="M33 18h23v6h-8.5v22h-6V24H33z" fill="#fff" stroke="#008751" stroke-width="1.5" /></svg></span></span>
               <span class="nt-splash__shine"><b></b><b></b></span>
             </div>
+            <svg class="nt-splash__hat" viewBox="0 0 40 32" aria-hidden="true"><path d="M5 25C8 13 17 4 29 4.5c4 .3 6.4 3.6 5.6 8C30 10 26.5 12.5 25 25z" fill="#e50914" /><path d="M25 25c1.2-8.5 4.5-12.6 9.6-12.5" fill="none" stroke="#a3060e" stroke-width="1.4" opacity=".7" /><rect x="2.5" y="22.5" width="26" height="7.5" rx="3.75" fill="#f4f7fb" /><circle cx="34.6" cy="13.4" r="4.2" fill="#f4f7fb" /></svg>
             <span class="nt-splash__badge"><svg viewBox="0 0 46 46"><path d="M18 14v18l15-9z" fill="#fff" /></svg></span>
           </div>
         </div>
@@ -253,6 +274,18 @@
       try {
         window.ntSplashAt = performance.now()
         if (sessionStorage.getItem('naijatr.splashPlayed')) document.getElementById('nt-splash').className += ' nt-splash--quick'
+      } catch (e) {}
+      // Christmas: the dates (Lagos time) and SEASONAL_THEME, filled in by vite.config.ts from src/config/seasonal.ts;
+      // and the owner's early preview on their own device (set once the server has said so: src/seasonal/seasonal.ts).
+      try {
+        var season = "%NT_SEASON%"
+        if (season && season.mode !== 'off') {
+          var md = new Date(Date.now() + 36e5).toISOString().slice(5, 10)
+          var inside = season.start <= season.end ? md >= season.start && md <= season.end : md >= season.start || md <= season.end
+          if (season.mode === 'on' || (season.mode === 'auto' && inside) || localStorage.getItem('naijatr.xmas.preview') === '1') {
+            document.getElementById('nt-splash').className += ' nt-splash--xmas'
+          }
+        }
       } catch (e) {}
     </script>
     <div id="root"></div>

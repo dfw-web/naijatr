@@ -22,6 +22,7 @@ import { dedupeRows, planPersonalHome } from '../taste/personalHome'
 import { isColdStart, readTaste, recordTaste, useTaste } from '../taste/profile'
 import { useNearScreen, usePersonalRows } from '../taste/usePersonalHome'
 import { TastePicker } from '../taste/TastePicker'
+import { ChristmasRowSlot } from '../seasonal/ChristmasRowSlot'
 
 interface HomeViewProps {
   onSelect: (item: MediaItem) => void
@@ -146,6 +147,8 @@ export function HomeView({ onSelect, onBrowseTrending, onExplore }: HomeViewProp
                 onSelect={onSelect}
                 onNotInterested={notInterested}
               />
+              {/* The Christmas theme's row (src/seasonal/), after the first row while it's on. */}
+              {index === 0 && <ChristmasRowSlot onSelect={onSelect} />}
               {/* TV only: one ad between the first and second rows. */}
               {tv && index === 0 && ADS_ENABLED && !adFree && TV_BANNER_ZONE && <AdSlot zone={TV_BANNER_ZONE} className="tv-ad-slot--row" />}
             </Fragment>

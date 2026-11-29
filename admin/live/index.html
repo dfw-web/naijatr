@@ -203,12 +203,27 @@
       #af-search {
         width: 100%;
       }
+      .xm-choices {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .xm-choices button {
+        background: none;
+        border: 1px solid var(--border);
+        color: var(--text);
+      }
+      .xm-choices button[aria-pressed='true'] {
+        border-color: #f5c518;
+        background: rgba(245, 197, 24, 0.14);
+        color: #f5c518;
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>Live viewers</h1>
-      <p class="muted"><a href="/admin/feedback" style="color: inherit">Feedback inbox →</a> · <a href="/admin/referrals" style="color: inherit">Referrals →</a> · <a href="#give-ad-free" style="color: inherit">Give ad-free ↓</a> · <a href="#short-dramas" style="color: inherit">Short Dramas ↓</a></p>
+      <p class="muted"><a href="/admin/feedback" style="color: inherit">Feedback inbox →</a> · <a href="/admin/referrals" style="color: inherit">Referrals →</a> · <a href="#give-ad-free" style="color: inherit">Give ad-free ↓</a> · <a href="#short-dramas" style="color: inherit">Short Dramas ↓</a> · <a href="#christmas" style="color: inherit">Christmas ↓</a></p>
 
       <form id="login" hidden>
         <label class="muted" for="password">Admin password</label>
@@ -408,6 +423,22 @@
           dramas you have the rights to show. Takes up to a minute to reach every visitor.
         </p>
         <p class="error" id="dr-error" role="alert" hidden></p>
+        <h2 id="christmas">🎄 Christmas theme</h2>
+        <p class="stat"><strong id="xm-state">–</strong><span>pretend today is (your account only)</span></p>
+        <div class="xm-choices" id="xm-choices">
+          <button type="button" data-simulate="dec1">Dec 1</button>
+          <button type="button" data-simulate="dec25">Dec 25</button>
+          <button type="button" data-simulate="dec31">Dec 31</button>
+          <button type="button" data-simulate="jan1">Jan 1</button>
+          <button type="button" data-simulate="normal">Normal day</button>
+          <button type="button" data-simulate="">Real date</button>
+        </div>
+        <p class="muted" id="xm-note">
+          Only changes what the owner’s account sees (signed in): the theme and that day's banner. "Normal day" shows the
+          normal theme; "Real date" stops pretending (before 1 Dec: the preview). Everyone else always follows the real date
+          (on 1 Dec – 6 Jan, Lagos time). Reload the site to see a change.
+        </p>
+        <p class="error" id="xm-error" role="alert" hidden></p>
         <h2 id="give-ad-free">Give ad-free</h2>
         <p class="muted">After they pay on Telegram. Adds the days to their ad-free time (on top of any time left). Their ads stop within 5 minutes on an open page (it reloads once, after any video is closed), or on their next visit.</p>
         <div class="stats">
