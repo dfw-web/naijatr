@@ -285,21 +285,43 @@
 }
 
 /* Player: full screen, the video in a 9:16 column. */
+/*
+ * The vertical player: the whole screen, everything centred. A flex column,
+ * not a grid: a grid's auto column grew to the long title's one-line width,
+ * wider than a phone, which pushed the video right and cut it off.
+ */
 .dr-player {
   position: fixed;
   inset: 0;
   z-index: 1000;
-  display: grid;
-  grid-template-rows: auto 1fr auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 100vw;
+  height: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   background: #000;
 }
 
 .dr-player__bar,
 .dr-player__nav {
   display: flex;
+  flex: none;
   align-items: center;
   gap: 0.75rem;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   padding: 0.6rem 1rem;
+}
+
+.dr-player__bar {
+  padding-top: max(0.6rem, env(safe-area-inset-top));
 }
 
 .dr-player__nav {
@@ -309,6 +331,7 @@
 
 .dr-player__close,
 .dr-player__nav button {
+  flex: none;
   min-width: 44px;
   min-height: 44px;
   padding: 0 1rem;
@@ -326,7 +349,11 @@
   cursor: default;
 }
 
+/* One line, cut short with "…" (min-width: 0 lets it shrink below the text's width). */
 .dr-player__title {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
   overflow: hidden;
   font-weight: 700;
   white-space: nowrap;
@@ -338,22 +365,52 @@
   font-weight: 500;
 }
 
+/* Everything between the header and Previous/Next; the video in its middle. */
 .dr-player__stage {
-  position: relative;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
   min-height: 0;
   overflow: hidden;
 }
 
-/* Fills the space between the bars without pushing them off screen (the video is 1080×1920). */
+/* The full height of the stage at 9:16 (the video is 1080×1920), never wider than the screen; letterboxed, never cropped. */
 .dr-player__video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
+  display: block;
+  width: auto;
   height: 100%;
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 9 / 16;
   object-fit: contain;
   background: #000;
+}
+
+.dr-player__video[hidden] {
+  display: none;
+}
+
+/* Real fullscreen (the video's own button): the whole screen, centred, whole. */
+.dr-player__video:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+
+.dr-player__video:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  aspect-ratio: auto;
+  object-fit: contain;
 }
 
 .dr-player__message {
