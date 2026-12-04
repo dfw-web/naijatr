@@ -172,11 +172,13 @@
         outline: 2px solid #f5c518;
       }
       #af-result.ok,
-      #pe-result.ok {
+      #pe-result.ok,
+      #xe-result.ok {
         color: #6fdc8c;
       }
       #af-result.bad,
-      #pe-result.bad {
+      #pe-result.bad,
+      #xe-result.bad {
         color: #ff6b6b;
       }
       .pe-preview pre {
@@ -321,6 +323,32 @@
           </div>
         </div>
         <p id="pe-result" role="status" hidden></p>
+
+        <h2 id="xmas-email">🎄 Christmas promo email</h2>
+        <div class="stats">
+          <p class="stat"><strong id="xe-sent">–</strong><span>sent</span></p>
+          <p class="stat"><strong id="xe-opened">–</strong><span>opened (people)</span></p>
+          <p class="stat"><strong id="xe-clicked">–</strong><span>tapped the Telegram button</span></p>
+          <p class="stat"><strong id="xe-unsub">–</strong><span>unsubscribed</span></p>
+        </div>
+        <p class="muted">
+          Every account with a confirmed email (one per inbox), minus anyone who unsubscribed. Bounced addresses are blocked by Resend. Opens are
+          approximate (some apps hide images).
+        </p>
+        <button type="button" id="xe-open">📧 Load the Christmas email</button>
+        <div id="xe-panel" class="pe-preview" hidden>
+          <p><strong id="xe-subject"></strong><br /><span class="muted" id="xe-meta"></span></p>
+          <iframe id="xe-frame" title="The email" sandbox="" style="width: 100%; height: 640px; border: 1px solid rgba(255, 255, 255, 0.15); border-radius: 8px; background: #0b0b0f"></iframe>
+          <div class="af-row">
+            <input type="email" id="xe-test-to" value="brunoeneh234@gmail.com" aria-label="Test address" />
+            <button type="button" class="ghost" id="xe-test">Send a test</button>
+          </div>
+          <div class="af-row">
+            <button type="button" id="xe-send">Send</button>
+            <button type="button" class="ghost" id="xe-cancel">Close</button>
+          </div>
+        </div>
+        <p id="xe-result" role="status" hidden></p>
 
         <h2>👑 Premium &amp; welcome trial</h2>
         <div class="stats">

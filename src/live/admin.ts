@@ -10,6 +10,7 @@
 import { initAdFree, loadAdFree } from './adFree'
 import { AD_LEVEL, AD_RULES, MULTITAG, MULTITAG_2 } from '../config/ads'
 import { initPromoEmail } from './promoEmail'
+import { initXmasEmail } from './xmasEmail'
 import { initDramasSwitch, loadDramasSwitch } from './dramasSwitch'
 import { initSeasonalSim, loadSeasonalSim } from './seasonalSim'
 
@@ -744,6 +745,7 @@ async function start() {
 export function initAdmin() {
   initAdFree(() => password)
   initPromoEmail(() => password)
+  initXmasEmail(() => password)
   initDramasSwitch(() => password)
   initSeasonalSim(() => password)
   // Clears one title's cached subtitles on the server (a stale "No subtitles found", a bad file).

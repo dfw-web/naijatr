@@ -36,6 +36,7 @@ import {
 } from './store.js'
 import { countReferral, deviceHashOf, programAck, programInfo, programStats, type ProgramContext, type ProgramInfo } from './program.js'
 import { checkTrial, promoSignup, readTrialConfig, trialFrom, trialInbox, trialInfo, trialOpen, trialRunning, type TrialConfig } from '../trial.js'
+import { handleMailing, readMailingEnv, supabaseMailStore, type MailStore } from './mailing.js'
 
 /**
  * /api/referral/*: the account-based referral program and the ad-free reward.
@@ -78,6 +79,8 @@ export interface ReferralEnv {
   promo: PromoWindow | null
   /** The 48-hour Premium welcome trial (TRIAL_ENABLED, TRIAL_HOURS, TRIAL_START or PROMO_END). */
   trial: TrialConfig
+  /** Signs the links in marketing emails (MAIL_SECRET, else the service key). */
+  mailSecret: string
 }
 
 export function readReferralEnv(env: Record<string, string | undefined>): ReferralEnv {
@@ -91,6 +94,7 @@ export function readReferralEnv(env: Record<string, string | undefined>): Referr
     config: readReferralConfig(env),
     promo: readPromo(env),
     trial: readTrialConfig(env),
+    mailSecret: readMailingEnv(env).secret,
   }
 }
 
@@ -257,7 +261,7 @@ export async function handleReferral(
   action: string,
   req: IncomingMessage,
   res: ServerResponse,
-  options: { store?: ReferralStore; trials?: TrialStore | null; program?: ProgramStore | null; fetchImpl?: typeof fetch; now?: number } = {},
+  options: { store?: ReferralStore; trials?: TrialStore | null; program?: ProgramStore | null; mail?: MailStore | null; fetchImpl?: typeof fetch; now?: number } = {},
 ) {
   const fetchImpl = options.fetchImpl ?? fetch
   const now = options.now ?? Date.now()
@@ -281,10 +285,18 @@ export async function handleReferral(
       : null
   const { goal } = env.config
 
+  // Marketing emails (mailing.ts): the Christmas promo, its tracking links and unsubscribe.
+  const mail = options.mail !== undefined ? options.mail : !options.store && configured ? supabaseMailStore({ url: env.url, serviceKey: env.serviceKey }, fetchImpl) : null
+
   try {
+    if (action === 'mail' || action === 'unsubscribe' || action === 'admin-xmas-email') {
+      const mailEnv = { ...env, secret: env.mailSecret }
+      const admin = isAdmin({ redisUrl: '', redisToken: '', adminPassword: env.adminPassword }, req.headers.authorization)
+      if (await handleMailing(mailEnv, action, req, res, { store: mail, isAdmin: admin, fetchImpl })) return
+    }
     if (action === 'admin' || action === 'decide') return await handleAdmin(env, action, req, res, store, now)
     if (action === 'admin-premium') return await handlePremiumAdmin(env, req, res, store, trials, ctx, now)
-    if (action.startsWith('admin-')) return await handleAdFreeAdmin(env, action, req, res, store, now, fetchImpl)
+    if (action.startsWith('admin-')) return await handleAdFreeAdmin(env, action, req, res, store, now, fetchImpl, mail)
 
     if (action === 'status' || action === 'ad-free') {
       if (req.method !== 'GET') return sendJson(res, 405, { error: 'method' })
@@ -577,6 +589,7 @@ async function handleAdFreeAdmin(
   store: ReferralStore | null,
   now: number,
   fetchImpl: typeof fetch,
+  mailStore: MailStore | null = null,
 ) {
   if (!isAdmin({ redisUrl: '', redisToken: '', adminPassword: env.adminPassword }, req.headers.authorization)) {
     return sendJson(res, 401, { error: 'unauthorized' })
@@ -626,9 +639,13 @@ async function handleAdFreeAdmin(
   if (action === 'admin-promo-email') {
     if (req.method !== 'GET' && req.method !== 'POST') return sendJson(res, 405, { error: 'method' })
     if (!env.promo || promoState(env.promo, now) === 'ended') return sendJson(res, 409, { error: 'no-promo' })
-    // One per inbox (Gmail dots and +tags are the same inbox).
+    // One per inbox (Gmail dots and +tags are the same inbox), never to anyone who unsubscribed.
+    const optedOut = (await mailStore?.optedOutInboxes().catch(() => null)) ?? new Set<string>()
     const byInbox = new Map<string, string>()
-    for (const email of await store.allEmails()) if (!byInbox.has(normalizeEmail(email))) byInbox.set(normalizeEmail(email), email.trim())
+    for (const email of await store.allEmails()) {
+      const inbox = normalizeEmail(email)
+      if (!byInbox.has(inbox) && !optedOut.has(inbox)) byInbox.set(inbox, email.trim())
+    }
     const recipients = [...byInbox.values()]
     const mail = promoEmail(env.promo, env.siteUrl, now)
     if (req.method === 'GET') return sendJson(res, 200, { recipients: recipients.length, subject: mail.subject, text: mail.text })
