@@ -55,7 +55,7 @@ describe('the first-visit tour', () => {
     expect(tourSeen()).toBe(false)
     const { dialog } = await pageLoad()
     expect(dialog).toHaveAccessibleName('Welcome to NAIJA TR')
-    expect(screen.queryByText('😩 Tired of ads?')).toBeNull()
+    expect(screen.queryByText('🎬 Create your free NAIJA TR account')).toBeNull()
     expect(tourSeen()).toBe(true)
     expect(adsAllowedNow()).toBe(false)
     // Easy to leave: Skip and ✕ right there.
@@ -82,7 +82,7 @@ describe('the first-visit tour', () => {
     resetWelcomePopup()
     resetAdGate()
     await pageLoad()
-    expect(screen.getByRole('heading', { name: '😩 Tired of ads?' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '🎬 Create your free NAIJA TR account' })).toBeInTheDocument()
     expect(screen.getAllByRole('dialog')).toHaveLength(1)
   })
 
@@ -96,18 +96,18 @@ describe('the first-visit tour', () => {
     expect(adsAllowedNow()).toBe(true)
   })
 
-  it('signed out: first the ads and 7 days ad-free (no button), then the site, then Sign up with its button', async () => {
+  it('signed out: first the welcome (no button), then the site, then Sign up with its button', async () => {
     const { dialog } = await pageLoad()
     const titles = ['Welcome to NAIJA TR', 'Movies & Series', 'Short Dramas', 'Live Football', 'Sign up free']
     const first = within(dialog).getByRole('group', { name: '1 of 5: Welcome to NAIJA TR' })
-    expect(first).toHaveTextContent('NAIJA TR is free, with ads. Sign up free and get 7 days ad-free (👑 Premium).')
+    expect(first).toHaveTextContent('Movies, series, short dramas and live football, all free. A free account saves what you watch.')
     expect(within(first).queryByRole('button')).toBeNull()
     for (const [i, title] of titles.entries()) {
       expect(within(dialog).getByRole('group', { name: `${i + 1} of 5: ${title}` })).toHaveAttribute('aria-hidden', 'false')
       if (i < 4) await userEvent.click(within(dialog).getByRole('button', { name: 'Next' }))
     }
     const last = within(dialog).getByRole('group', { name: '5 of 5: Sign up free' })
-    expect(last).toHaveTextContent('7 days ad-free, plus My List and Continue Watching on all your devices.')
+    expect(last).toHaveTextContent('Save your progress and pick up where you stopped, on any device. Keep your favourites in My List.')
     // An auth button: /signup as a full page load, counted under the tour (profiles.signup_source).
     const signUp = within(last).getByRole('button', { name: 'Sign up free' })
     expect(signUp).toHaveAttribute('data-auth-page', 'signup')

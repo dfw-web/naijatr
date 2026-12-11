@@ -4,7 +4,6 @@ import { analyticsBeforeSend } from '../analytics'
 import { AuthConfirmPage, AuthResetPage, SetPasswordPage } from './AccountPages'
 import { AuthPage } from './SignInSheet'
 import { pageFromPath, pageLoad, type Page } from './pages'
-import { NexloftBand } from '../promo/Nexloft'
 import './account.css'
 
 /**
@@ -48,7 +47,6 @@ export function AuthRoot() {
           <SetPasswordPage />
         )}
       </main>
-      <NexloftBand />
       <Analytics beforeSend={analyticsBeforeSend} />
     </div>
   )

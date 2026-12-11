@@ -8,28 +8,13 @@ import { cardAd } from '../ads/adManager'
 import { loadMultitag } from '../ads/monetag'
 import { MULTITAG } from '../config/ads'
 import { resetReferralStatus, type ReferralStatus } from '../referral/status'
-import { playAfterTrialPrompt, resetTrialPrompt, trialPromptDue } from './trialPrompt'
+import { playAfterPlayPrompt, playPromptDue, resetPlayPrompt } from './playPrompt'
 import { WelcomePopupHost } from './WelcomePopup'
 import { resetTour } from './tourStore'
 import { resetWelcomePopup, startWelcomePopup, WELCOME_TIMING, welcomePathAllowed, welcomePopupShown } from './welcomeStore'
 
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const iso = (ms: number) => new Date(ms).toISOString()
-
-/** A signed-out visitor's status: during the promo, or after it (the trial live). */
-const signedOut = (when: 'promo' | 'after', trial = true): ReferralStatus => ({
-  goal: 5,
-  signedIn: false,
-  adFree: false,
-  premium: false,
-  promo:
-    when === 'promo'
-      ? { start: iso(Date.now() - 5 * DAY), end: iso(Date.now() + DAY), state: 'active' }
-      : { start: iso(Date.now() - 8 * DAY), end: iso(Date.now() - HOUR), state: 'ended' },
-  trial: trial ? { start: iso(when === 'promo' ? Date.now() + DAY : Date.now() - HOUR), live: when === 'after' } : null,
-  serverNow: Date.now(),
-})
+/** A signed-out visitor's status, as the server answers it. */
+const signedOut = (): ReferralStatus => ({ goal: 5, signedIn: false, adFree: false, premium: false, promo: null, trial: null, serverNow: Date.now() })
 
 const timing = { ...WELCOME_TIMING }
 beforeEach(() => {
@@ -48,13 +33,13 @@ afterEach(() => {
   resetTour()
   resetAdGate()
   resetAccount()
-  resetTrialPrompt()
+  resetPlayPrompt()
   resetReferralStatus()
   document.getElementById(MULTITAG.id)?.remove()
   vi.unstubAllGlobals()
 })
 
-async function showPopup(status: ReferralStatus | null = signedOut('promo')) {
+async function showPopup(status: ReferralStatus | null = signedOut()) {
   resetReferralStatus(status)
   render(<WelcomePopupHost />)
   act(() => startWelcomePopup())
@@ -64,7 +49,7 @@ async function showPopup(status: ReferralStatus | null = signedOut('promo')) {
 describe('the welcome popup: when', () => {
   it('shows ~1.5 s after the page loads for a signed-out visitor, with no ad of any kind until then', async () => {
     expect(timing.delayMs).toBe(1500)
-    resetReferralStatus(signedOut('promo'))
+    resetReferralStatus(signedOut())
     render(<WelcomePopupHost />)
     act(() => startWelcomePopup())
     expect(screen.queryByRole('dialog')).toBeNull()
@@ -85,7 +70,7 @@ describe('the welcome popup: when', () => {
 
   it('never shows to a signed-in account, and ads aren’t held for it', async () => {
     setAccountForTests({ status: 'signedIn', user: { id: 'u1', email: 'a@gmail.com', passwordSet: true } })
-    resetReferralStatus(signedOut('promo'))
+    resetReferralStatus(signedOut())
     render(<WelcomePopupHost />)
     act(() => startWelcomePopup())
     expect(adsAllowedNow()).toBe(true)
@@ -95,7 +80,7 @@ describe('the welcome popup: when', () => {
 
   it('waits for a device that is still checking its session, and skips it once it turns out signed in', async () => {
     setAccountForTests({ status: 'checking' })
-    resetReferralStatus(signedOut('promo'))
+    resetReferralStatus(signedOut())
     render(<WelcomePopupHost />)
     act(() => startWelcomePopup())
     await new Promise((resolve) => setTimeout(resolve, 40))
@@ -105,11 +90,11 @@ describe('the welcome popup: when', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
   })
 
-  it('not on /login, /signup, /auth/*, /admin/*, /privacy, /invite (the referral page, no ad script) or /account', () => {
-    for (const path of ['/login', '/signup', '/auth/confirm', '/auth/reset', '/auth/set-password', '/admin/live', '/admin', '/privacy', '/invite', '/invite/rules', '/account']) {
+  it('not on /login, /signup, /auth/*, /admin/*, /privacy or /account', () => {
+    for (const path of ['/login', '/signup', '/auth/confirm', '/auth/reset', '/auth/set-password', '/admin/live', '/admin', '/privacy', '/account']) {
       expect(welcomePathAllowed(path), path).toBe(false)
     }
-    for (const path of ['/', '/my-list', '/ad-free', '/football', '/football/match/1']) expect(welcomePathAllowed(path), path).toBe(true)
+    for (const path of ['/', '/my-list', '/football', '/football/match/1']) expect(welcomePathAllowed(path), path).toBe(true)
   })
 
   it('on an excluded page: nothing, and ads aren’t held', () => {
@@ -129,42 +114,30 @@ describe('the welcome popup: when', () => {
   })
 
   it('the Play popup stays away on a visit that showed it', async () => {
-    resetReferralStatus(signedOut('after'))
+    resetReferralStatus(signedOut())
     expect(welcomePopupShown()).toBe(false)
     // Due on this Play otherwise.
-    expect(trialPromptDue()).toBe(true)
-    await showPopup(signedOut('after'))
+    expect(playPromptDue()).toBe(true)
+    await showPopup(signedOut())
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(welcomePopupShown()).toBe(true)
     const play = vi.fn()
-    playAfterTrialPrompt(play)
+    playAfterPlayPrompt(play)
     expect(play).toHaveBeenCalledOnce()
   })
 })
 
 describe('the welcome popup: wording', () => {
-  it('during the promo', async () => {
-    await showPopup(signedOut('promo'))
+  it('about saving what they watch: no ads, no Premium', async () => {
+    await showPopup()
     expect(screen.getByText('NAIJA TR')).toBeInTheDocument()
-    expect(screen.getByRole('heading', { name: '🎉 NAIJA TR is ad-free this week!' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '🎬 Create your free NAIJA TR account' })).toBeInTheDocument()
     expect(
-      screen.getByText('Sign up free now and stay 👑 Premium (ad-free) for 7 days extra after the promo ends. Plus Continue Watching and My List on all your devices.'),
+      screen.getByText(
+        'Save what you’re watching and pick up where you stopped, on any device. Keep your favourites in My List and see your recently watched movies & shows.',
+      ),
     ).toBeInTheDocument()
-  })
-
-  it('after PROMO_END', async () => {
-    await showPopup(signedOut('after'))
-    expect(screen.getByRole('heading', { name: '😩 Tired of ads?' })).toBeInTheDocument()
-    expect(
-      screen.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 7 days. Plus Continue Watching and My List on all your devices.'),
-    ).toBeInTheDocument()
-  })
-
-  it('after PROMO_END with TRIAL_ENABLED=false: no Premium line', async () => {
-    await showPopup(signedOut('after', false))
-    expect(screen.getByRole('heading', { name: '😩 Tired of ads?' })).toBeInTheDocument()
-    expect(screen.queryByText(/Premium/)).toBeNull()
-    expect(screen.getByText('Sign up free and get Continue Watching and My List on all your devices.')).toBeInTheDocument()
+    expect(screen.queryByText(/Premium|ad-free|ads/i)).toBeNull()
   })
 
   it('the buttons, all marked data-no-ad', async () => {

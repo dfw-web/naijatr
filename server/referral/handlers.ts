@@ -550,13 +550,13 @@ const lagosDate = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { d
 export type MailResult = { sent: true } | { sent: false; error: string }
 
 /**
- * "🎉 Your NAIJA TR ad-free is active" to the account's email, through Resend
- * (RESEND_API_KEY, RESEND_FROM). Never throws: says what went wrong instead.
+ * "🎉 Premium is active on your NAIJA TR account" to the account's email (Give
+ * Premium on /admin/live), through Resend (RESEND_API_KEY, RESEND_FROM).
+ * Never throws: says what went wrong instead.
  */
 export async function sendAdFreeEmail(env: ReferralEnv, to: string, until: string | null, fetchImpl: typeof fetch): Promise<MailResult> {
   if (!env.resendKey || !env.resendFrom) return { sent: false, error: 'email isn’t set up (RESEND_API_KEY, RESEND_FROM)' }
   const when = until ? `until ${lagosDate(until)}` : 'for good'
-  const renew = 'https://t.me/Dfw_Brun0'
   const site = env.siteUrl
   try {
     const response = await fetchImpl('https://api.resend.com/emails', {
@@ -565,9 +565,9 @@ export async function sendAdFreeEmail(env: ReferralEnv, to: string, until: strin
       body: JSON.stringify({
         from: env.resendFrom,
         to: [to],
-        subject: '🎉 Your NAIJA TR ad-free is active',
-        text: `Hi! Thanks for your support ❤️\n\nNAIJA TR ad-free is now active on your account ${when}.\nSign in at ${site} with this email on any device to watch movies, series and live football with no ads.\n\nTo renew, just message us on Telegram: ${renew}\n\nNAIJA TR`,
-        html: `<p>Hi! Thanks for your support ❤️</p><p>NAIJA TR ad-free is now active on your account <strong>${when}</strong>.</p><p>Sign in at <a href="${site}">${site.replace(/^https:\/\//, '')}</a> with this email on any device to watch movies, series and live football with no ads.</p><p>To renew, just message us on Telegram: <a href="${renew}">${renew.replace(/^https:\/\//, '')}</a></p><p>NAIJA TR</p>`,
+        subject: '🎉 Premium is active on your NAIJA TR account',
+        text: `Hi! Thanks for your support ❤️\n\nPremium is now active on your NAIJA TR account ${when}.\nSign in at ${site} with this email on any device to watch movies, series and live football.\n\nNAIJA TR`,
+        html: `<p>Hi! Thanks for your support ❤️</p><p>Premium is now active on your NAIJA TR account <strong>${when}</strong>.</p><p>Sign in at <a href="${site}">${site.replace(/^https:\/\//, '')}</a> with this email on any device to watch movies, series and live football.</p><p>NAIJA TR</p>`,
       }),
     })
     if (response.ok) return { sent: true }

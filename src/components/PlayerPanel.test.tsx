@@ -169,7 +169,7 @@ describe('PlayerPanel', () => {
     render(<PlayerPanel item={base} availability={on} fetchImpl={reply({ available: true })} />)
     // Before Play.
     expect(screen.getByText(/pick the/)).toHaveTextContent(
-      'Download: pick the Abyss server, tap ⬇ in the player, then choose a quality. If a tap opens an ad or another site, close it and tap again.',
+      'Download: pick the Abyss server, tap ⬇ in the player, then choose a quality.',
     )
     expect(screen.queryByLabelText(/How to download/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Watch how' }))

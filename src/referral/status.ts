@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { accessToken, hasStoredSession } from '../account/client'
 import { clearRef, readRef } from './capture'
+import { REFERRAL_PROGRAM } from '../config/features'
 
 /**
  * The signed-in user's referral status from /api/referral/status: whether the
@@ -401,7 +402,7 @@ let claiming: Promise<void> | null = null
 
 /** Signed in with an invite link's code on this device: tells the server (once; it decides whether it counts). */
 export function claimReferral(): Promise<void> {
-  const ref = readRef()
+  const ref = REFERRAL_PROGRAM ? readRef() : null
   if (!ref) return Promise.resolve()
   claiming ??= post('claim', { code: ref.code, openedAt: ref.at })
     .then((answer) => {
@@ -423,7 +424,7 @@ let reportedThisVisit = false
  * Asked at most once per visit, and never again once the server says it's settled.
  */
 export async function reportReferralPlay(): Promise<void> {
-  if (!hasStoredSession() || reportedThisVisit) return
+  if (!REFERRAL_PROGRAM || !hasStoredSession() || reportedThisVisit) return
   await claimReferral()
   if (storage.get<string>(REPORT_KEY) === 'done') return
   reportedThisVisit = true

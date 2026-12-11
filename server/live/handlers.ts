@@ -67,9 +67,7 @@ export const AD_EVENTS = [
   // The first-visit tour (src/promo/tourStore.ts) and the home page's Explore tiles (src/components/ExploreRow.tsx).
   'tour-shown', 'tour-done', 'tour-skip', 'tour-replay', 'tour-signup',
   'explore-movies', 'explore-series', 'explore-dramas', 'explore-football', 'explore-anime', 'explore-kdrama', 'explore-nollywood',
-  // "Built by Nexloft Digital" (src/promo/nexloftStore.ts): the spotlight, and taps in it and the footer band.
-  'nexloft-shown', 'nexloft-close', 'nexloft-talk-footer', 'nexloft-talk-spotlight', 'nexloft-site-footer', 'nexloft-email',
-  // The referral program's daily "Ads are back" popup (src/referral/popupStore.ts).
+  // The referral program's old daily popup (removed; its counts stay readable).
   'referral-popup-shown', 'referral-popup-learn', 'referral-popup-never', 'referral-popup-close',
 ] as const
 /** Set the first time the second Multitag loads. */

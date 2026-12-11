@@ -1,7 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
-import { AdsBackNotice } from '../ads/AdsBackNotice'
-import { AdUpsell } from '../ads/AdUpsell'
 import { rememberNoAdsFlag } from '../ads/directLink'
 import { useMultitag } from '../ads/monetag'
 import { analyticsBeforeSend } from '../analytics'
@@ -11,8 +9,6 @@ import { InstallAppHost } from '../components/InstallApp'
 import { UpdateBar } from '../components/UpdateBar'
 import { FeedbackHost } from '../feedback/Feedback'
 import { WelcomePopupHost } from '../promo/WelcomePopup'
-import { ReferralNoticeHost, ReferralPopupHost } from '../referral/Program'
-import { NexloftSpotlightHost } from '../promo/Nexloft'
 import { trackLoading } from '../ui/loadingTracker'
 import { NavProgress } from '../components/NavProgress'
 
@@ -33,16 +29,10 @@ export function DramasRoot() {
       {/* Vercel Web Analytics for the Short Dramas section (a separate root from App). */}
       <TvAdBreakHost />
       <TelegramGateHost />
-      <AdsBackNotice />
-      <AdUpsell />
       <InstallAppHost />
       <UpdateBar />
       <FeedbackHost />
       <WelcomePopupHost />
-      <ReferralPopupHost />
-      <ReferralNoticeHost />
-      {/* "Built by Nexloft Digital": once per device, after any popup (src/promo/nexloftStore.ts). */}
-      <NexloftSpotlightHost />
       <Analytics beforeSend={analyticsBeforeSend} />
     </>
   )

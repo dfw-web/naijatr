@@ -2,8 +2,8 @@ import './tv/polyfills'
 // First, before any ad script can exist: auth taps never reach one (src/ads/authGuard.ts).
 import { installAuthGuard } from './ads/authGuard'
 installAuthGuard()
-// Next: keeps the code of a /r/CODE invite link (src/referral/capture.ts).
-import './referral/capture'
+// Old invite links (/r/CODE, from the referral program, now off): straight to the home page.
+if (/^\/r\/[A-Za-z0-9]{4,12}\/?$/.test(window.location.pathname)) window.history.replaceState(null, '', '/')
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
@@ -23,7 +23,6 @@ import { installQuietZones } from './ads/adManager'
 import { isAuthPath } from './account/pages'
 import { AuthRoot } from './account/AuthRoot'
 import { startWelcomePopup } from './promo/welcomeStore'
-import { startReferralPopup } from './referral/popupStore'
 import { hideSplashWhenReady } from './ui/splash'
 import { startSeasonal } from './seasonal/seasonal'
 
@@ -31,10 +30,8 @@ listenForInstallPrompt()
 registerServiceWorker()
 // Optional accounts: signed in on this device before, or back from an email link? Then sync starts.
 initAccount()
-// Signed-out visitors: the welcome popup, ~1.5 s in; no ad script until 3 s after it closes (src/promo/welcomeStore.ts).
+// Signed-out visitors: the welcome popup (create a free account), ~1.5 s in (src/promo/welcomeStore.ts).
 startWelcomePopup()
-// Signed-in accounts whose trial has ended: "Ads are back…" once a day; no ad script until 3 s after it (src/referral/popupStore.ts).
-if (!isAuthPath(window.location.pathname)) startReferralPopup()
 // The Christmas theme (src/seasonal/): its chunk loads only while it's on (by date, or the owner's preview).
 startSeasonal()
 // Smart TVs (detected in index.html): arrow-key navigation and the Back key.

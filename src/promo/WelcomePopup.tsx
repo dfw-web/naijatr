@@ -4,8 +4,7 @@ import { useAccount } from '../account/account'
 import { authButton, NO_AD_ATTR, onAuthTap } from '../ads/authGuard'
 import { useDismiss } from '../ui/useDismiss'
 import { useHoldNotices } from '../ui/noticeQueue'
-import { daysText, trialDaysOf, useReferralStatus } from '../referral/status'
-import { closeWelcomePopup, reportWelcome, useWelcomePopupOpen, welcomeWording } from './welcomeStore'
+import { closeWelcomePopup, reportWelcome, useWelcomePopupOpen } from './welcomeStore'
 import { TourHost } from './Tour'
 import './WelcomePopup.css'
 
@@ -34,7 +33,6 @@ export function WelcomePopupHost() {
 function WelcomePopup() {
   const open = useWelcomePopupOpen()
   const account = useAccount()
-  const status = useReferralStatus()
   const primary = useRef<HTMLButtonElement>(null)
   // Escape and the phone's Back button close it; no ad and no other popup meanwhile.
   useDismiss(open, () => closeWelcomePopup())
@@ -59,8 +57,6 @@ function WelcomePopup() {
   }, [open])
 
   if (!open) return null
-  const { promo, trial } = welcomeWording(status)
-  const days = daysText(trialDaysOf(status))
   return (
     <div
       className="welcome"
@@ -81,29 +77,13 @@ function WelcomePopup() {
         <p className="welcome__logo" {...noAd}>
           <img src="/favicon.svg" alt="" className="brand-mark" /> NAIJA TR
         </p>
-        {promo ? (
-          <>
-            <h2 id="welcome-title" className="welcome__title" {...noAd}>
-              🎉 NAIJA TR is <span className="welcome__nowrap">ad-free</span> this week!
-            </h2>
-            <p id="welcome-text" className="welcome__text" {...noAd}>
-              {trial
-                ? `Sign up free now and stay 👑 Premium (ad-free) for ${days} extra after the promo ends. Plus Continue Watching and My List on all your devices.`
-                : 'Sign up free now and watch ad-free all week. Plus Continue Watching and My List on all your devices.'}
-            </p>
-          </>
-        ) : (
-          <>
-            <h2 id="welcome-title" className="welcome__title" {...noAd}>
-              😩 Tired of ads?
-            </h2>
-            <p id="welcome-text" className="welcome__text" {...noAd}>
-              {trial
-                ? `Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for ${days}. Plus Continue Watching and My List on all your devices.`
-                : 'Sign up free and get Continue Watching and My List on all your devices.'}
-            </p>
-          </>
-        )}
+        <h2 id="welcome-title" className="welcome__title" {...noAd}>
+          🎬 Create your free NAIJA TR account
+        </h2>
+        <p id="welcome-text" className="welcome__text" {...noAd}>
+          Save what you’re watching and pick up where you stopped, on any device. Keep your favourites in My List and see your
+          recently watched movies &amp; shows.
+        </p>
         <div className="welcome__actions" {...noAd}>
           <button ref={primary} type="button" className="welcome__primary" data-welcome-event="welcome-signup" {...authButton('signup', WELCOME_SOURCE)}>
             Sign up free

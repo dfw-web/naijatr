@@ -68,14 +68,13 @@ async function api<T>(action: string, body?: unknown): Promise<{ status: number;
 
 /** "✅ ada@gmail.com is ad-free until 2 December 2026" */
 const doneText = (user: { email: string; adFreeUntil: string | null; permanent?: boolean }) =>
-  user.permanent || !user.adFreeUntil ? `✅ ${user.email} is ad-free for good (AD_FREE_EMAILS)` : `✅ ${user.email} is ad-free until ${lagosDate(user.adFreeUntil)}`
+  user.permanent || !user.adFreeUntil ? `✅ ${user.email} is Premium for good (AD_FREE_EMAILS)` : `✅ ${user.email} is Premium until ${lagosDate(user.adFreeUntil)}`
 
 const grantLine = (g: Grant) =>
   [
     lagosTime(g.created_at),
     g.email,
     g.action === 'grant' ? `+${g.days} days${g.plan ? ` (${g.plan})` : ''}` : 'Removed',
-    g.amount ? (g.amount > 0 ? naira(g.amount) : `refund ${naira(-g.amount)}`) : '',
     g.note ?? '',
   ]
     .filter(Boolean)
@@ -96,22 +95,21 @@ function renderUsers() {
           const b = el('button', `+${days} days`) as HTMLButtonElement
           b.type = 'button'
           b.addEventListener('click', () => {
-            const paid = window.prompt(`Add ${days} days of ad-free to ${user.email}?\nAmount paid (₦), or leave empty:`, '')
-            if (paid === null) return
-            void give({ userId: user.userId, days, plan: days === 30 ? '1 Month' : days === 90 ? '3 Months' : 'Custom', amount: Number(paid) || 0 })
+            if (!window.confirm(`Add ${days} days of Premium to ${user.email}?`)) return
+            void give({ userId: user.userId, days, plan: days === 30 ? '1 Month' : days === 90 ? '3 Months' : 'Custom', amount: 0 })
           })
           actions.append(b)
         }
         const mail = el('button', '📧 Email them', 'ghost') as HTMLButtonElement
         mail.type = 'button'
         mail.addEventListener('click', () => {
-          if (window.confirm(`Email ${user.email} that their ad-free is active?`)) void emailThem(user)
+          if (window.confirm(`Email ${user.email} that their Premium is active?`)) void emailThem(user)
         })
         actions.append(mail)
-        const remove = el('button', 'Remove ad-free', 'ghost') as HTMLButtonElement
+        const remove = el('button', 'Remove Premium', 'ghost') as HTMLButtonElement
         remove.type = 'button'
         remove.addEventListener('click', () => {
-          if (!window.confirm(`Remove ad-free from ${user.email}? Ads come back on their next page load.`)) return
+          if (!window.confirm(`Remove Premium from ${user.email}? They go back to Server 1 on their next page load.`)) return
           void change('admin-remove', { userId: user.userId })
         })
         actions.append(remove)
@@ -127,7 +125,7 @@ function renderUsers() {
 export async function loadAdFree(): Promise<void> {
   const { status, data } = await api<Overview>('admin-ad-free')
   if (!data) {
-    return showError(status === 503 ? 'Needs SUPABASE_SERVICE_ROLE_KEY on Vercel.' : 'Couldn’t load ad-free users. Has supabase/migrations/003_ad_free_grants.sql been run?')
+    return showError(status === 503 ? 'Needs SUPABASE_SERVICE_ROLE_KEY on Vercel.' : 'Couldn’t load Premium users. Has supabase/migrations/003_ad_free_grants.sql been run?')
   }
   showError(null)
   users = data.users
@@ -153,14 +151,14 @@ const mailText = (mail: Mail) => (!mail ? '' : mail.sent ? ' · 📧 Email sent'
 async function emailThem(user: AdFreeUser) {
   const { status, data } = await api<{ email: string; mail: Mail }>('admin-email', { userId: user.userId })
   if (data) result(data.mail?.sent ? `📧 Email sent to ${data.email}` : `⚠️ Email not sent to ${data.email}: ${data.mail && !data.mail.sent ? data.mail.error : ''}`, Boolean(data.mail?.sent))
-  else result(status === 409 ? `❌ ${user.email} isn’t ad-free now.` : '❌ That didn’t work. Please try again.', false)
+  else result(status === 409 ? `❌ ${user.email} isn’t Premium now.` : '❌ That didn’t work. Please try again.', false)
   $('af-result').scrollIntoView({ block: 'center', behavior: 'smooth' })
 }
 
 async function change(action: 'admin-grant' | 'admin-remove', body: Record<string, unknown>) {
   const { status, data } = await api<{ email: string; adFreeUntil: string | null; permanent: boolean; adFree: boolean; mail: Mail }>(action, body)
   if (data) {
-    result(action === 'admin-grant' || data.adFree ? `${doneText(data)}${mailText(data.mail)}` : `✅ Ad-free removed from ${data.email}`, true)
+    result(action === 'admin-grant' || data.adFree ? `${doneText(data)}${mailText(data.mail)}` : `✅ Premium removed from ${data.email}`, true)
     await loadAdFree()
     return true
   }
@@ -168,7 +166,7 @@ async function change(action: 'admin-grant' | 'admin-remove', body: Record<strin
     status === 404
       ? '❌ No account found with this email. Ask them to sign up first.'
       : status === 400
-        ? '❌ Check the days and amount.'
+        ? '❌ Check the days.'
         : status === 401
           ? '❌ Wrong admin password: sign out and in again.'
           : '❌ That didn’t work. Please try again.',
@@ -182,14 +180,13 @@ const give = (body: Record<string, unknown>) => change('admin-grant', body)
 /** Wires up the form; `getPassword` is the dashboard's admin password. */
 export function initAdFree(getPassword: () => string) {
   password = getPassword
-  // "1 Month (30 days)", "3 Months (90 days)": the plans in src/config/adFree.ts. They fill in the days (and the price, if empty).
+  // "1 Month (30 days)", "3 Months (90 days)": the plans in src/config/adFree.ts. They fill in the days.
   $('af-plans').replaceChildren(
     ...AD_FREE_PLANS.map((plan) => {
       const b = el('button', `${plan.label} (${plan.days} days)`, 'ghost') as HTMLButtonElement
       b.type = 'button'
       b.addEventListener('click', () => {
         input('af-days').value = String(plan.days)
-        if (!input('af-amount').value) input('af-amount').value = String(plan.price)
         $('af-plans').querySelectorAll('button').forEach((other) => other.classList.toggle('on', other === b))
       })
       return b

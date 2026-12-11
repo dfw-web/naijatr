@@ -1,3 +1,5 @@
+import { REFERRAL_PROGRAM } from '../config/features'
+
 /**
  * Invite links: https://www.naijatr.com/r/CODE (or /?ref=CODE). Runs first
  * thing on every page load (the first import in main.tsx). The code is kept
@@ -66,4 +68,5 @@ export function captureReferral(path = window.location.pathname, now = Date.now(
   window.history.replaceState(null, '', `/?${search}`)
 }
 
-captureReferral()
+// The referral program is off (src/config/features.ts): old links just open the home page (main.tsx).
+if (REFERRAL_PROGRAM) captureReferral()

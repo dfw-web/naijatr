@@ -3,11 +3,11 @@ import { useEmailCooldownUntil } from './account'
 
 /** "Why create a free account?" — on the sign-in sheet and the gentle prompt. */
 export const BENEFITS = [
-  'Continue Watching on any phone, laptop or TV',
-  'Save movies & series to My List',
+  'Save what you’re watching and pick up where you stopped',
+  'Continue on any phone, laptop or TV',
+  'Keep your favourites in My List',
+  'See your recently watched movies & shows',
   'Better recommendations for you',
-  'Get the new link if NAIJA TR ever moves',
-  'Join contests & giveaways',
 ]
 
 /** Seconds left before another email may be sent; ticks every second. */

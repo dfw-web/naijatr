@@ -5,7 +5,8 @@ import { normalizeEmail } from './referral/rules.js'
  * has never had an account here, is Premium (ad-free, Server 2, the crown)
  * for TRIAL_HOURS from the moment its email was confirmed. It only exists
  * after TRIAL_START, which is the end of the Free Ad-Free Week (PROMO_END)
- * unless TRIAL_START is set. TRIAL_ENABLED=false switches it off.
+ * unless TRIAL_START is set. Off unless TRIAL_ENABLED=true (off since
+ * 2026-12-11: new sign-ups get no trial; trials already given keep their end).
  *
  * Sign-ups during the Free Ad-Free Week (PROMO_START to PROMO_END) qualify
  * too, the same way (a never-seen inbox, one per device), but their trial
@@ -40,7 +41,7 @@ export function readTrialConfig(env: Record<string, string | undefined>): TrialC
   const promoStart = Date.parse(env.PROMO_START?.trim() ?? '')
   const promoEnd = Date.parse(env.PROMO_END?.trim() ?? '')
   return {
-    enabled: (env.TRIAL_ENABLED ?? 'true').trim().toLowerCase() !== 'false',
+    enabled: (env.TRIAL_ENABLED ?? '').trim().toLowerCase() === 'true',
     start,
     hours: Number.isFinite(hours) && hours > 0 && hours <= 24 * 30 ? hours : DEFAULT_TRIAL_HOURS,
     promo: Number.isFinite(promoStart) && Number.isFinite(promoEnd) && promoEnd > promoStart ? { start: promoStart, end: promoEnd } : null,

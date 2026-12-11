@@ -1,7 +1,7 @@
 import { expect, test, type BrowserContext, type Locator, type Page } from '@playwright/test'
 
 // A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
-test.beforeEach(({ context }) => context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1'))))
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
 
 /**
  * The welcome popup for signed-out visitors (src/promo/welcomeStore.ts), with
@@ -72,34 +72,26 @@ async function expectNoAds(page: Page, where: string) {
 }
 
 const press = async (locator: Locator, mobile: boolean) => (mobile ? locator.tap() : locator.click())
-const dialog = (page: Page) => page.getByRole('dialog', { name: /NAIJA TR is ad-free this week|Tired of ads/ })
+const dialog = (page: Page) => page.getByRole('dialog', { name: /Create your free NAIJA TR account/ })
 
 test.describe('the welcome popup', () => {
-  test('shows on load and on reload, ~1.5 s in, with the promo wording; nothing for signed-in accounts', async ({ page, context }, testInfo) => {
+  test('shows on load and on reload, ~1.5 s in, about saving what they watch; nothing for signed-in accounts', async ({ page, context }, testInfo) => {
     await fakeApis(context, 'promo')
     await page.goto('/')
     await expect(dialog(page)).toBeVisible()
     // By the page's own clock (from the start of the page load).
     expect(await page.evaluate(() => performance.now()), 'not before ~1.5 s').toBeGreaterThan(1500)
-    await expect(page.getByRole('heading', { name: '🎉 NAIJA TR is ad-free this week!' })).toBeVisible()
-    await expect(page.getByText('Sign up free now and stay 👑 Premium (ad-free) for 2 extra days after the promo ends. Plus Continue Watching and My List on all your devices.')).toBeVisible()
+    await expect(page.getByRole('heading', { name: '🎬 Create your free NAIJA TR account' })).toBeVisible()
+    await expect(page.getByText('Save what you’re watching and pick up where you stopped, on any device.', { exact: false })).toBeVisible()
     if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/welcome-${testInfo.project.name}-promo.png` })
     await page.reload()
     await expect(dialog(page)).toBeVisible()
     // Not on the excluded pages.
-    for (const path of ['/privacy', '/invite/rules', '/login', '/signup']) {
+    for (const path of ['/privacy', '/login', '/signup']) {
       await page.goto(path)
       await page.waitForTimeout(2500)
       await expect(dialog(page), path).toHaveCount(0)
     }
-  })
-
-  test('after PROMO_END: "Tired of ads?"', async ({ page, context }, testInfo) => {
-    await fakeApis(context, 'after')
-    await page.goto('/')
-    await expect(page.getByRole('heading', { name: '😩 Tired of ads?' })).toBeVisible()
-    await expect(page.getByText('Sign up free and enjoy 👑 NAIJA TR Premium, ad-free, for 7 days. Plus Continue Watching and My List on all your devices.')).toBeVisible()
-    if (SCREENSHOTS) await page.screenshot({ path: `${SCREENSHOTS}/welcome-${testInfo.project.name}-after.png` })
   })
 
   test('never for a signed-in account', async ({ page, context }) => {

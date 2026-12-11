@@ -11,7 +11,7 @@ import { expect, test, type BrowserContext, type Locator, type Page } from '@pla
 const SCREENSHOTS = process.env.E2E_SCREENSHOTS
 const press = async (locator: Locator, mobile: boolean) => (mobile ? locator.tap() : locator.click())
 const tour = (page: Page) => page.getByRole('dialog', { name: 'Welcome to NAIJA TR' })
-const welcome = (page: Page) => page.getByRole('dialog', { name: /NAIJA TR is ad-free this week|Tired of ads/ })
+const welcome = (page: Page) => page.getByRole('dialog', { name: /Create your free NAIJA TR account/ })
 
 async function fakeApis(context: BrowserContext) {
   const now = Date.now()
@@ -80,8 +80,8 @@ test('first visit: the tour, no ads while open or for 3 s after; the next load h
   await expectNoAds(page, 'tour open')
 
   // Through the cards: Next, a swipe on the phone.
-  // First: there are ads, and signing up gives 7 days ad-free (no button there).
-  await expect(tour(page).getByText('NAIJA TR is free, with ads. Sign up free and get 7 days ad-free (👑 Premium).')).toBeVisible()
+  // First: the welcome (no button there).
+  await expect(tour(page).getByText('Movies, series, short dramas and live football, all free. A free account saves what you watch.')).toBeVisible()
   await press(tour(page).getByRole('button', { name: 'Next' }), mobile)
   await expect(tour(page).getByRole('button', { name: 'Card 2: Movies & Series' })).toHaveAttribute('aria-current', 'step')
   if (mobile) {
@@ -169,7 +169,7 @@ test('signed in: no tour', async ({ page, context }) => {
 test('Explore tiles under the banner (LIVE on football), the phone’s bottom bar, NEW badges', async ({ page, context }, testInfo) => {
   const mobile = testInfo.project.name === 'mobile'
   const { events } = await fakeApis(context)
-  await context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1')))
+  await context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1'))
   await page.goto('/')
   // A returning visitor: the welcome popup this time (not the tour).
   await welcome(page).waitFor({ state: 'visible', timeout: 15_000 })

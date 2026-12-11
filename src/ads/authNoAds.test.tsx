@@ -8,10 +8,8 @@ import { AuthRoot } from '../account/AuthRoot'
 import { authPageUrl, nextPage, pageLoad, safeNext } from '../account/pages'
 import { SyncPromptHost } from '../account/SyncPrompt'
 import { resetSync } from '../account/sync'
-import { PromoWeekBanner } from '../promo/PromoWeek'
-import { playAfterTrialPrompt, resetTrialPrompt } from '../promo/trialPrompt'
-import { TrialPromptHost } from '../promo/WelcomeTrial'
-import { resetReferralStatus, type ReferralStatus } from '../referral/status'
+import { playAfterPlayPrompt, resetPlayPrompt } from '../promo/playPrompt'
+import { PlayPromptHost } from '../promo/PlayPromptHost'
 import { adLinkClicks } from '../test/ads'
 import type { MediaItem } from '../types/media'
 import { saveForLater } from '../utils/watchLater'
@@ -20,10 +18,6 @@ import { resetAuthGuard, shieldAuthPage, shieldRemoved } from './authGuard'
 import { adsDisabled, openAd } from './directLink'
 import { loadMultitag, useMultitag } from './monetag'
 import vercelJson from '../../vercel.json?raw'
-
-const HOUR = 3_600_000
-const DAY = 24 * HOUR
-const iso = (ms: number) => new Date(ms).toISOString()
 
 const film: MediaItem = {
   id: 'tmdb-movie-1',
@@ -77,7 +71,7 @@ afterEach(() => {
   document.querySelectorAll('script[data-zone]').forEach((node) => node.remove())
   resetSync()
   resetAccount()
-  resetTrialPrompt()
+  resetPlayPrompt()
   vi.unstubAllEnvs()
 })
 
@@ -135,38 +129,16 @@ describe('auth buttons: the tap never reaches an ad script, and the auth page op
 
   it('the Play popup’s Sign up free (noted as from the Play popup)', async () => {
     signedOut()
-    resetReferralStatus({
-      goal: 5,
-      signedIn: false,
-      adFree: false,
-      premium: false,
-      promo: null,
-      trial: { start: iso(Date.now() - HOUR), live: true },
-      serverNow: Date.now(),
-    } as ReferralStatus)
-    render(<TrialPromptHost />)
+    render(<PlayPromptHost />)
     act(() => {
       const play = document.createElement('button')
-      play.addEventListener('click', () => playAfterTrialPrompt(() => undefined))
+      play.addEventListener('click', () => playAfterPlayPrompt(() => undefined))
       document.body.append(play)
       play.click()
       play.remove()
     })
     await expectAuthTap(screen.getByRole('button', { name: 'Sign up free' }), `/signup${next}`)
     expect(signupSource()).toBe('play-popup')
-  })
-
-  it('the Free Ad-Free Week banner’s Sign in', async () => {
-    signedOut()
-    resetReferralStatus({
-      goal: 5,
-      signedIn: false,
-      adFree: false,
-      promo: { start: iso(Date.now() - DAY), end: iso(Date.now() + 6 * DAY), state: 'active' },
-      serverNow: Date.now(),
-    } as ReferralStatus)
-    render(<PromoWeekBanner />)
-    await expectAuthTap(screen.getByRole('button', { name: 'Sign in' }), `/signup${next}`)
   })
 
   it('other taps still work as usual (a card still opens its ad)', () => {
@@ -262,7 +234,7 @@ describe('the auth pages never have an ad script', () => {
   it('vercel.json sends a CSP on every auth page that only allows this site’s scripts', () => {
     const config = JSON.parse(vercelJson) as { headers: { source: string; headers: { key: string; value: string }[] }[] }
     const csp = (source: string) => config.headers.find((h) => h.source === source)?.headers.find((h) => h.key === 'Content-Security-Policy')?.value ?? ''
-    for (const source of ['/:page(login|signup|account|invite)', '/auth/:path*']) {
+    for (const source of ['/:page(login|signup|account)', '/auth/:path*']) {
       const policy = csp(source)
       const scripts = /script-src ([^;]+)/.exec(policy)?.[1] ?? ''
       expect(scripts.split(' ').sort()).toEqual(["'self'", "'unsafe-inline'", 'https://va.vercel-scripts.com'].sort())

@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { PUBLIC_PREMIUM } from '../config/features'
 import { usePremium } from '../referral/status'
 import './PremiumAvatar.css'
 
@@ -10,7 +11,7 @@ import './PremiumAvatar.css'
  *
  * The crown is drawn over the circle (absolutely placed), so it never moves
  * or resizes anything around the avatar; it comes and goes live with the
- * status.
+ * status. Hidden while PUBLIC_PREMIUM is off (src/config/features.ts).
  */
 export interface PremiumAvatarProps {
   email: string
@@ -23,7 +24,7 @@ export interface PremiumAvatarProps {
 
 export function PremiumAvatar({ email, size = 36, premium, className }: PremiumAvatarProps) {
   const own = usePremium()
-  const crowned = premium ?? own
+  const crowned = PUBLIC_PREMIUM && (premium ?? own)
   const initial = (email.trim()[0] ?? '?').toUpperCase()
   return (
     <span
@@ -41,7 +42,7 @@ export function PremiumAvatar({ email, size = 36, premium, className }: PremiumA
 
 /** The avatar (👑 crowned for Premium), the email and "👑 Premium": the account and invite pages. */
 export function AccountIdentity({ email }: { email: string }) {
-  const premium = usePremium()
+  const premium = usePremium() && PUBLIC_PREMIUM
   return (
     <div className="account-identity">
       <PremiumAvatar email={email} premium={premium} size={44} />

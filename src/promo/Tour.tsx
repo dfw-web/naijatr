@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { X } from 'lucide-react'
 import { authButton, NO_AD_ATTR, onAuthTap } from '../ads/authGuard'
 import { useAccount } from '../account/account'
-import { daysText, trialDaysOf, useReferralStatus } from '../referral/status'
 import { useDismiss } from '../ui/useDismiss'
 import { useHoldNotices } from '../ui/noticeQueue'
 import { isTvMode } from '../tv/tvMode'
@@ -75,29 +74,29 @@ const ART = {
   ),
 }
 
-/** Signed out: first, there are ads, and signing up takes them away for a week (no button here). */
-const introCard = (days: string): Card => ({
+/** Signed out: first, what NAIJA TR is (no button here). */
+const introCard: Card = {
   id: 'intro',
   emoji: '👋',
   title: 'Welcome to NAIJA TR',
-  text: `NAIJA TR is free, with ads. Sign up free and get ${days} ad-free (👑 Premium).`,
+  text: 'Movies, series, short dramas and live football, all free. A free account saves what you watch.',
   art: ART.gift,
-})
+}
 
 /** Signed out: last, sign up (with the button). */
-const signUpCard = (days: string): Card => ({
+const signUpCard: Card = {
   id: 'signup',
   emoji: '❤️',
   title: 'Sign up free',
-  text: `${days} ad-free, plus My List and Continue Watching on all your devices.`,
+  text: 'Save your progress and pick up where you stopped, on any device. Keep your favourites in My List.',
   signUp: true,
   art: ART.heart,
-})
+}
 
 /** The cards for a signed-out visitor, or (signed in) the four about the site. */
-export function tourCards(signedIn: boolean, days: string): Card[] {
+export function tourCards(signedIn: boolean): Card[] {
   if (signedIn) return TOUR_CARDS
-  return [introCard(days), ...TOUR_CARDS.slice(0, 3), signUpCard(days)]
+  return [introCard, ...TOUR_CARDS.slice(0, 3), signUpCard]
 }
 
 export const TOUR_CARDS: Card[] = [
@@ -129,7 +128,7 @@ export const TOUR_CARDS: Card[] = [
     id: 'stuff',
     emoji: '❤️',
     title: 'Your stuff',
-    text: 'My List and Continue Watching on all your devices. Sign up free to save them.',
+    text: 'Continue Watching and My List, saved to your account on all your devices. Sign up free to keep them.',
     target: 'my-list',
     art: ART.heart,
   },
@@ -150,10 +149,9 @@ export function TourHost() {
 function TourDialog() {
   const open = true
   const account = useAccount()
-  const status = useReferralStatus()
-  // Signed out: the ads / 7 days ad-free card first and the sign-up card last.
+  // Signed out: the welcome card first and the sign-up card last.
   const signedIn = account.status === 'signedIn'
-  const cards = tourCards(signedIn, daysText(trialDaysOf(status)))
+  const cards = tourCards(signedIn)
   const [index, setIndex] = useState(0)
   const nextRef = useRef<HTMLButtonElement>(null)
   const swipe = useRef<{ x: number; y: number } | null>(null)

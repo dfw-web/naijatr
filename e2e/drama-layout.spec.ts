@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { DRAMA_ID, TITLE, fakeApis, videoTime } from './dramaFakes'
 
 // A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
-test.beforeEach(({ context }) => context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1'))))
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
 
 // Real Chrome: Playwright's own Chromium can't play H.264 MP4 (the drama apps' videos, and this test's).
 test.use({ channel: 'chrome' })

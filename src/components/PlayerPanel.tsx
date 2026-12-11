@@ -25,7 +25,7 @@ import {
 } from '../tv/fullscreen'
 import { QrCode } from '../tv/QrCode'
 import { playAfterGate } from '../gate/gateStore'
-import { playAfterTrialPrompt } from '../promo/trialPrompt'
+import { playAfterPlayPrompt } from '../promo/playPrompt'
 import { playAfterAdBreak } from '../tv/tvAdBreakStore'
 import { isTvMode, phoneLink } from '../tv/tvMode'
 import {
@@ -899,7 +899,7 @@ export function PlayerPanel({
     }
     if (choice === 'trailer') return go()
     // Signed out, after the Free Ad-Free Week: the welcome trial's popup may ask first (at most once a day).
-    playAfterTrialPrompt(() => playAfterGate(() => playAfterAdBreak(`title:${item.id}`, go, phoneLink(item))))
+    playAfterPlayPrompt(() => playAfterGate(() => playAfterAdBreak(`title:${item.id}`, go, phoneLink(item))))
   }
   playRef.current = play
 
@@ -1071,7 +1071,7 @@ export function PlayerPanel({
         <Download aria-hidden="true" />
         <span>
           Download: pick the <strong>Abyss</strong> server, tap ⬇ in the player, then choose a
-          quality. If a tap opens an ad or another site, close it and tap again.{' '}
+          quality.{' '}
           <button
             type="button"
             className="player__hint-link"

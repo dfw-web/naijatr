@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test'
 import { DRAMA_ID, TITLE, details, fakeApis, json, press } from './dramaFakes'
 
 // A returning visitor: the first-visit tour (e2e/tour.spec.ts) is behind them.
-test.beforeEach(({ context }) => context.addInitScript(() => (localStorage.setItem('naijatr.tour.seen', '1'), localStorage.setItem('naijatr.nexloft.seen', '1'))))
+test.beforeEach(({ context }) => context.addInitScript(() => localStorage.setItem('naijatr.tour.seen', '1')))
 
 /**
  * DramaBox's ids were numbers until Ezvid's November 2026 update; they're

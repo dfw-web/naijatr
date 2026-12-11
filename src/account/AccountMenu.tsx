@@ -4,6 +4,7 @@ import { defaultAuthPage, openSignIn, useAccount } from './account'
 import { goToAuthPage } from './pages'
 import { PremiumAvatar } from './PremiumAvatar'
 import { usePremium } from '../referral/status'
+import { PUBLIC_PREMIUM } from '../config/features'
 import './account.css'
 
 /**
@@ -15,7 +16,7 @@ import './account.css'
  */
 export function AccountMenu() {
   const { status, user } = useAccount()
-  const premium = usePremium()
+  const premium = usePremium() && PUBLIC_PREMIUM
 
   if (status === 'disabled' || isTvMode()) return null
   if (status === 'signedOut') {

@@ -2,7 +2,7 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup, configure } from '@testing-library/react'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { resetAdBreaks } from '../ads/adBreakStore'
-import { adClock, lagosDay, resetAdManager } from '../ads/adManager'
+import { adClock, resetAdManager } from '../ads/adManager'
 import { adTiming } from '../ads/directLink'
 import { AD_RULES, AD_SECTIONS } from '../config/ads'
 import { GREETINGS } from '../config/greetings'
@@ -12,7 +12,6 @@ import { resetLiveHeartbeat } from '../live/heartbeat'
 import { resetInstallApp } from '../installAppStore'
 import { resetTvAdBreaks } from '../tv/tvAdBreakStore'
 import { resetReferralStatus } from '../referral/status'
-import { PROMO_DAY_KEY } from '../referral/copy'
 import { resetTour } from '../promo/tourStore'
 import { resetNewBadges } from '../promo/newBadge'
 
@@ -31,13 +30,9 @@ resetAuthGuard({ interacted: true })
 
 const SHIPPED_AD_RULES = { ...AD_RULES, triggers: { ...AD_RULES.triggers } }
 
-// The one-time "ads are back" card counts as seen, except in its own tests (AdsBackNotice.test.tsx).
-// Same for the seasonal greetings, so a test run on their dates isn't affected (except Greeting.test.tsx).
+// The seasonal greetings count as seen, so a test run on their dates isn't affected (except Greeting.test.tsx).
 beforeEach(() => {
-  window.localStorage.setItem('naijatr.ads.backNotice', '1')
   for (const greeting of GREETINGS) window.localStorage.setItem(`naijatr.greeting.${greeting.id}`, '1')
-  // Same for the daily "Go ad-free" popup (except in referral.test.tsx).
-  window.localStorage.setItem(PROMO_DAY_KEY, lagosDay(Date.now()))
 })
 
 afterEach(() => {

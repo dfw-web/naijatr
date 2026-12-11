@@ -4,7 +4,6 @@ import type { NavLink } from '../navigation'
 import { TelegramFooter } from './Telegram'
 import { ResetRecommendations } from '../taste/ResetRecommendations'
 import { replayTour } from '../promo/welcomeStore'
-import { NexloftBand } from '../promo/Nexloft'
 import './Footer.css'
 
 const CURRENT_YEAR = new Date().getFullYear()
@@ -85,8 +84,6 @@ export function Footer({ links, onNavigate, onBackToTop }: FooterProps) {
           </button>
         </div>
       </footer>
-      {/* "Built by Nexloft Digital", under the footer on every page. */}
-      <NexloftBand />
     </>
   )
 }

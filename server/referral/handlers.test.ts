@@ -59,8 +59,8 @@ async function invite(code: string, n: number, opts: { ip?: string; confirmed?: 
 }
 
 describe('/api/referral/status: the ad-free check', () => {
-  it('without a session: only the goal, never ad-free', async () => {
-    expect((await call(fake, 'status')).json).toEqual({ goal: 5, signedIn: false, adFree: false, premium: false, promo: null, trial: { start: '2026-11-17T22:59:59.000Z', live: false, hours: 168 }, serverNow: NOW })
+  it('without a session: only the goal, never ad-free (and no welcome trial: off unless TRIAL_ENABLED=true)', async () => {
+    expect((await call(fake, 'status')).json).toEqual({ goal: 5, signedIn: false, adFree: false, premium: false, promo: null, trial: null, serverNow: NOW })
   })
 
   it('refuses a forged token', async () => {
@@ -149,7 +149,7 @@ describe('the Free Ad-Free Week', () => {
       adFree: false,
       premium: false,
       promo: { start: '2026-11-10T23:00:00.000Z', end: END, state: 'active' },
-      trial: { start: END, live: false, hours: 168 },
+      trial: null,
       serverNow: DURING,
     })
   })
@@ -401,11 +401,11 @@ describe('Give ad-free (/admin/live)', () => {
   })
 })
 
-describe('the "ad-free is active" email', () => {
+describe('the "Premium is active" email', () => {
   const mailEnv = { ...env, resendKey: 're_test', resendFrom: 'NAIJA TR <hello@naijatr.com>' }
   const resend = (status = 200, body: unknown = { id: 'm1' }) => vi.fn(async () => new Response(JSON.stringify(body), { status })) as unknown as typeof fetch
 
-  it('goes to the person when ad-free is given, with the end date and the renew link', async () => {
+  it('goes to the person when Premium is given, with the end date and no payment link', async () => {
     fake.addUser('ada', 'ada.obi@gmail.com')
     const fetchImpl = resend()
     const res = await call(fake, 'admin-grant', { token: 'admin-pw', env: mailEnv, fetchImpl, body: { email: 'adaobi@gmail.com', days: 30 } })
@@ -414,9 +414,9 @@ describe('the "ad-free is active" email', () => {
     expect(url).toBe('https://api.resend.com/emails')
     expect((init.headers as Record<string, string>).Authorization).toBe('Bearer re_test')
     const mail = JSON.parse(init.body as string) as { from: string; to: string[]; subject: string; text: string }
-    expect(mail).toMatchObject({ from: 'NAIJA TR <hello@naijatr.com>', to: ['ada.obi@gmail.com'], subject: '🎉 Your NAIJA TR ad-free is active' })
-    expect(mail.text).toContain('active on your account until 4 December 2026')
-    expect(mail.text).toContain('https://t.me/Dfw_Brun0')
+    expect(mail).toMatchObject({ from: 'NAIJA TR <hello@naijatr.com>', to: ['ada.obi@gmail.com'], subject: '🎉 Premium is active on your NAIJA TR account' })
+    expect(mail.text).toContain('active on your NAIJA TR account until 4 December 2026')
+    expect(mail.text).not.toMatch(/t\.me|renew|ads/i)
   })
 
   it('says why when it can’t be sent, and the grant still stands', async () => {

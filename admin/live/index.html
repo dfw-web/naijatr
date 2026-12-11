@@ -225,7 +225,7 @@
   <body>
     <main>
       <h1>Live viewers</h1>
-      <p class="muted"><a href="/admin/feedback" style="color: inherit">Feedback inbox →</a> · <a href="/admin/referrals" style="color: inherit">Referrals →</a> · <a href="#give-ad-free" style="color: inherit">Give ad-free ↓</a> · <a href="#short-dramas" style="color: inherit">Short Dramas ↓</a> · <a href="#christmas" style="color: inherit">Christmas ↓</a></p>
+      <p class="muted"><a href="/admin/feedback" style="color: inherit">Feedback inbox →</a> · <a href="/admin/referrals" style="color: inherit">Referrals →</a> · <a href="#give-ad-free" style="color: inherit">Give Premium ↓</a> · <a href="#short-dramas" style="color: inherit">Short Dramas ↓</a> · <a href="#christmas" style="color: inherit">Christmas ↓</a></p>
 
       <form id="login" hidden>
         <label class="muted" for="password">Admin password</label>
@@ -250,7 +250,7 @@
         <ol id="servers"></ol>
         <p class="muted" id="key-note"></p>
         <p class="muted">
-          Since midnight, Lagos time. Free accounts play on Server 1, ad-free accounts on Server 2. EmbedMaster
+          Since midnight, Lagos time. Free accounts play on Server 1, Premium accounts on Server 2. EmbedMaster
           limits the movies opened per network (IP), on both servers. Counted from visitors' browsers (src/live/playerStats.ts) and /api/play.
         </p>
 
@@ -284,6 +284,8 @@
           Telegram. Nobody is emailed (server/live/requests.ts).
         </p>
 
+        <!-- Ads are off (VITE_ADS_ENABLED). The numbers still load; remove "hidden" to show them again. -->
+        <div hidden>
         <h2>Ads today</h2>
         <p class="muted" id="ad-level"></p>
         <div class="stats">
@@ -298,6 +300,8 @@
         <ol id="tags"></ol>
         <p class="muted">Page loads that ran each Monetag Multitag, since midnight Lagos time (src/ads/monetag.ts).</p>
 
+        </div>
+
         <h2>Accounts</h2>
         <div class="stats">
           <p class="stat"><strong id="acc-users">–</strong><span>registered users</span></p>
@@ -305,6 +309,8 @@
         </div>
         <p class="muted" id="acc-note">Optional sign-in (Supabase). Today: since midnight, Lagos time.</p>
 
+        <!-- The promo week and the Christmas promo email: hidden (ads and public Premium are off). The numbers still load; remove "hidden" to show them again. -->
+        <div hidden>
         <h2>Free Ad-Free Week</h2>
         <div class="stats">
           <p class="stat"><strong id="promo-state">–</strong><span id="promo-when">promo</span></p>
@@ -350,7 +356,9 @@
         </div>
         <p id="xe-result" role="status" hidden></p>
 
-        <h2>👑 Premium &amp; welcome trial</h2>
+        </div>
+
+        <h2>👑 Premium (admin only)</h2>
         <div class="stats">
           <p class="stat"><strong id="pr-users">–</strong><span>Premium users now</span></p>
           <p class="stat"><strong id="pr-trials-today">–</strong><span>trials started today</span></p>
@@ -367,7 +375,7 @@
           <p class="stat"><strong id="wp-signups-after">–</strong><span>sign-ups completed after the promo</span></p>
         </div>
         <p class="muted" id="wp-note">Today: since midnight, Lagos time. A sign-up counts once its email is confirmed and the account first opens the site.</p>
-        <p class="muted" id="pr-note">Premium: paid, referral, Give ad-free, AD_FREE_EMAILS and the welcome trial (not the promo week).</p>
+        <p class="muted" id="pr-note">Premium: given here (Give Premium), AD_FREE_EMAILS, and older paid, referral and trial time. Premium accounts play on Server 2; nothing about it is shown on the site. The welcome trial is off for new sign-ups (TRIAL_ENABLED=false).</p>
 
         <h2>🧭 First-visit tour</h2>
         <div class="stats">
@@ -390,17 +398,8 @@
           <p class="stat"><strong id="ex-nollywood">–</strong><span>🇳🇬 Nollywood</span></p>
         </div>
 
-        <h2>🚀 Built by Nexloft Digital: today</h2>
-        <div class="stats">
-          <p class="stat"><strong id="nx-shown">–</strong><span>spotlight shown (once per device)</span></p>
-          <p class="stat"><strong id="nx-talk-spotlight">–</strong><span>“Let’s talk” taps in the spotlight</span></p>
-          <p class="stat"><strong id="nx-close">–</strong><span>spotlight closed with ✕</span></p>
-          <p class="stat"><strong id="nx-talk-footer">–</strong><span>“Let’s talk” taps in the footer</span></p>
-          <p class="stat"><strong id="nx-site-footer">–</strong><span>footer “Nexloft Digital” / website link taps</span></p>
-          <p class="stat"><strong id="nx-email">–</strong><span>email (hello@nexloftdigital.com.ng) taps</span></p>
-        </div>
-        <p class="muted">The spotlight hides itself after 12 s if nothing is tapped. Today: since midnight, Lagos time.</p>
-
+        <!-- The referral program is off (src/config/features.ts). The numbers still load; remove "hidden" to show them again. -->
+        <div hidden>
         <h2>🎁 Referral program</h2>
         <div class="stats">
           <p class="stat"><strong id="rf-shown">–</strong><span>“Ads are back” popups shown today</span></p>
@@ -412,6 +411,8 @@
           <p class="stat"><strong id="rf-abuse">–</strong><span>suspected abuse (same device/IP)</span></p>
         </div>
         <p class="muted" id="rf-note">Only free accounts whose welcome trial has ended can invite. A referral counts when the friend signs up with a new email and confirms it; more than 2 a day from one device or network are held (suspected abuse). Today: since midnight, Lagos time.</p>
+
+        </div>
 
         <h2>💬 Subtitles</h2>
         <div class="stats">
@@ -467,9 +468,10 @@
           (on 1 Dec – 6 Jan, Lagos time). Reload the site to see a change.
         </p>
         <p class="error" id="xm-error" role="alert" hidden></p>
-        <h2 id="give-ad-free">Give ad-free</h2>
-        <p class="muted">After they pay on Telegram. Adds the days to their ad-free time (on top of any time left). Their ads stop within 5 minutes on an open page (it reloads once, after any video is closed), or on their next visit.</p>
-        <div class="stats">
+        <h2 id="give-ad-free">Give Premium</h2>
+        <p class="muted">Adds the days to their Premium time (on top of any time left). Premium accounts play on Server 2, within 5 minutes on an open page or on their next visit. Nothing about Premium is shown on the site.</p>
+        <!-- Payments: hidden (the totals still load). -->
+        <div class="stats" hidden>
           <p class="stat"><strong id="af-paid">–</strong><span>paid users this month</span></p>
           <p class="stat"><strong id="af-week">–</strong><span>₦ this week</span></p>
           <p class="stat"><strong id="af-month">–</strong><span>₦ this month</span></p>
@@ -479,17 +481,17 @@
           <div class="af-row" id="af-plans"></div>
           <div class="af-row">
             <input id="af-days" type="number" min="1" max="3650" inputmode="numeric" placeholder="Custom days" aria-label="Custom days" />
-            <input id="af-amount" type="number" min="0" step="1" inputmode="numeric" placeholder="Amount paid (₦)" aria-label="Amount paid (₦)" />
+            <input id="af-amount" type="number" min="0" step="1" inputmode="numeric" placeholder="Amount paid" aria-label="Amount paid" hidden />
           </div>
-          <input id="af-note" type="text" maxlength="300" placeholder="Note (optional), e.g. paid via PalmPay" aria-label="Note" />
-          <button type="submit" id="af-give">Give ad-free</button>
+          <input id="af-note" type="text" maxlength="300" placeholder="Note (optional)" aria-label="Note" />
+          <button type="submit" id="af-give">Give Premium</button>
           <p id="af-result" role="status" hidden></p>
         </form>
 
-        <h2>Ad-free now</h2>
-        <input id="af-search" type="search" placeholder="Search by email" aria-label="Search ad-free users" />
+        <h2>Premium now</h2>
+        <input id="af-search" type="search" placeholder="Search by email" aria-label="Search Premium users" />
         <ol id="af-users"></ol>
-        <p class="muted" id="af-empty" hidden>Nobody is ad-free right now.</p>
+        <p class="muted" id="af-empty" hidden>Nobody is Premium right now.</p>
         <details>
           <summary class="muted">Log of grants and removals</summary>
           <ol id="af-log"></ol>

@@ -141,7 +141,7 @@ describe('tracking and unsubscribe', () => {
     expect(open.headers['content-type']).toBe('image/gif')
     const click = await call(store, 'mail', { query: `?a=click${q}` })
     expect(click.status).toBe(302)
-    expect(click.headers.location).toBe('https://t.me/Dfw_Brun0')
+    expect(click.headers.location).toBe('https://t.me/naijatr')
     await call(store, 'mail', { query: `?a=click&c=${XMAS_CAMPAIGN}&u=${id(1)}&t=forged` })
     expect(events.map((e) => e.event)).toEqual(['open', 'click'])
   })

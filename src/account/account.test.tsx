@@ -176,7 +176,7 @@ describe('accounts', () => {
     const sheet = screen.getByRole('region', { name: 'Your NAIJA TR account' })
     expect(within(sheet).getByRole('tab', { name: 'Create account' })).toHaveAttribute('aria-selected', 'true')
     expect(within(sheet).getByText('Why create a free account?')).toBeInTheDocument()
-    expect(within(sheet).getByText(/Get the new link if NAIJA TR ever moves/)).toBeInTheDocument()
+    expect(within(sheet).getByText(/See your recently watched movies & shows/)).toBeInTheDocument()
     await user.type(within(sheet).getByLabelText('Email'), EMAIL)
     await user.click(within(sheet).getByRole('button', { name: 'Create free account' }))
     expect(await within(sheet).findByRole('heading', { name: 'Check your email to confirm your address' })).toBeInTheDocument()

@@ -1,7 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Analytics } from '@vercel/analytics/react'
-import { AdsBackNotice } from './ads/AdsBackNotice'
-import { AdUpsell } from './ads/AdUpsell'
 import { rememberNoAdsFlag } from './ads/directLink'
 import { useMultitag } from './ads/monetag'
 import { AD_SECTIONS } from './config/ads'
@@ -23,17 +21,12 @@ import { GreetingHost } from './components/Greeting'
 import { InstallAppHost } from './components/InstallApp'
 import { UpdateBar } from './components/UpdateBar'
 import { FeedbackHost } from './feedback/Feedback'
-import { ActivationNoticeHost, AdFreePage, RenewReminderHost, UnlockNoticeHost } from './referral/Invite'
-import { ReferralNoticeHost, ReferralPage, ReferralPopupHost } from './referral/Program'
 import { hashForView, NAV_LINKS, type NavLink, type View, viewFromHash } from './navigation'
 import type { MediaItem } from './types/media'
 import { AccountPage, MyListPage, PrivacyPage } from './account/AccountPages'
 import { pageFromPath, type Page } from './account/pages'
-import { PromoWeekBanner, PromoWeekEndedHost, PromoWeekWelcomeHost } from './promo/PromoWeek'
-import { TrialEndedHost, TrialPromptHost, TrialWelcomeHost } from './promo/WelcomeTrial'
+import { PlayPromptHost } from './promo/PlayPromptHost'
 import { WelcomePopupHost } from './promo/WelcomePopup'
-import { NexloftSpotlightHost } from './promo/Nexloft'
-import { loadPromo } from './referral/status'
 import { PasswordReminderHost, SyncPromptHost } from './account/SyncPrompt'
 import { NavProgress } from './components/NavProgress'
 import './App.css'
@@ -97,9 +90,6 @@ function App() {
   const isSearching = query.trim().length > 0
   // On a browse page with filters, a text search is filtered too (see BrowseView).
   const isFilteredSearch = isSearching && view !== 'home' && hasNarrowingFilters(filters)
-
-  // The Free Ad-Free Week's times, for a signed-out visitor (signed in: with the account's status).
-  useEffect(() => loadPromo(), [])
 
   // Browser Back/Forward between views.
   useEffect(() => {
@@ -188,7 +178,6 @@ function App() {
     <>
       {/* The slim red bar at the top while a page's titles load (and the corner logo after 300 ms). */}
       <NavProgress />
-      <PromoWeekBanner />
       <Navbar
         links={NAV_LINKS}
         activeId={activeId}
@@ -215,10 +204,6 @@ function App() {
           <AccountPage />
         ) : page === 'privacy' ? (
           <PrivacyPage />
-        ) : page === 'invite' || page === 'invite/rules' ? (
-          <ReferralPage />
-        ) : page === 'ad-free' ? (
-          <AdFreePage />
         ) : view === 'home' ? (
           <HomeView onSelect={setSelected} onBrowseTrending={() => handleNavigate(TRENDING_LINK)} onExplore={explore} />
         ) : (
@@ -247,8 +232,6 @@ function App() {
       )}
       <TvAdBreakHost />
       <TelegramGateHost />
-      {AD_SECTIONS.movies && <AdsBackNotice />}
-      <AdUpsell />
       {/* The seasonal greeting (src/config/greetings.ts), after any other popup. */}
       <GreetingHost />
       <InstallAppHost />
@@ -257,25 +240,10 @@ function App() {
       {/* Optional accounts: the gentle reminders (at most weekly, never forced). Sign-in is on its own pages (AuthRoot). */}
       <SyncPromptHost />
       <PasswordReminderHost />
-      {/* An unlock from an invite link shared before invites were removed. */}
-      <UnlockNoticeHost />
-      {/* Paid ad-free: "active until…" after a grant, and the renew reminder in its last 3 days. */}
-      <ActivationNoticeHost />
-      <RenewReminderHost />
-      {/* The Free Ad-Free Week's messages (the daily popup and "Ads are back" wait while it's on). */}
-      <PromoWeekWelcomeHost />
-      <PromoWeekEndedHost />
-      {/* The Premium welcome trial (7 days): the Play popup (signed out), the welcome and the "ended" messages. */}
-      <TrialPromptHost />
-      <TrialWelcomeHost />
-      <TrialEndedHost />
+      {/* Signed-out visitors, on Play (once a day): "Sign up free to save your progress" (src/promo/playPrompt.ts). */}
+      <PlayPromptHost />
       {/* Signed-out visitors, on every page load: "Sign up free" (src/promo/welcomeStore.ts). */}
       <WelcomePopupHost />
-      {/* The referral program: "Ads are back" once a day for eligible accounts, the joined toast and the reward (src/referral/popupStore.ts). */}
-      <ReferralPopupHost />
-      <ReferralNoticeHost />
-      {/* "Built by Nexloft Digital": once per device, after any popup (src/promo/nexloftStore.ts). */}
-      <NexloftSpotlightHost />
 
       {/* Vercel Web Analytics: page views, plus route changes via history.pushState. */}
       <Analytics beforeSend={analyticsBeforeSend} />

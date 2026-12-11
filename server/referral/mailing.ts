@@ -25,7 +25,8 @@ import { normalizeEmail } from './rules.js'
  */
 
 export const XMAS_CAMPAIGN = 'xmas-2026'
-const TELEGRAM_URL = 'https://t.me/Dfw_Brun0'
+/** Where the email's button leads (the official channel; old emails' taps land there too). */
+const TELEGRAM_URL = 'https://t.me/naijatr'
 const REPLY_TO = 'hello@naijatr.com'
 const BATCH = 100
 const PAUSE_MS = 1_000

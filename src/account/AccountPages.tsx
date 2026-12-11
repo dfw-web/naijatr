@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Bookmark, Download, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { TitleGrid } from '../components/TitleGrid'
-import { AdFreeCard } from '../referral/Invite'
-import { InviteFriendsLink } from '../referral/Program'
 import type { MediaItem } from '../types/media'
 import { savedItem, useWatchLater } from '../utils/watchLater'
 import { defaultAuthPage, deleteAccount, downloadMyData, openSignIn, setPassword, signOut, useAccount } from './account'
@@ -46,7 +44,7 @@ export function MyListPage({ onSelect }: { onSelect: (item: MediaItem) => void }
 
 const syncLabels = { idle: 'Up to date', syncing: 'Syncing…', offline: 'Offline: saved here, will sync later', error: 'Couldn’t sync: will try again' }
 
-/** /account: who's signed in, sync, ad-free, your data. */
+/** /account: who's signed in, sync, your data. */
 export function AccountPage() {
   const { status, user } = useAccount()
   const sync = useSyncState()
@@ -126,7 +124,6 @@ export function AccountPage() {
           <button type="button" className="account-page__ghost" onClick={() => goToPage('my-list')}>
             <Bookmark aria-hidden="true" /> My List
           </button>
-          <InviteFriendsLink className="account-page__ghost" />
           <button type="button" className="account-page__ghost" onClick={() => void refreshSync()}>
             <RefreshCw aria-hidden="true" /> Sync now
           </button>
@@ -137,8 +134,6 @@ export function AccountPage() {
       </div>
 
       <ChangePassword hasPassword={user.passwordSet} />
-
-      <AdFreeCard />
 
       <div className="account-card">
         <h2 className="account-card__title">Your data</h2>
@@ -159,7 +154,7 @@ export function AccountPage() {
       <div className="account-card account-card--danger">
         <h2 className="account-card__title">Delete my account</h2>
         <p className="account-card__muted">
-          Deletes your synced Continue Watching, My List, recommendations, invites and ad-free reward. This device keeps its own
+          Deletes your synced Continue Watching, My List, and recommendations. This device keeps its own
           copy until you clear it.
         </p>
         {confirming ? (
@@ -196,7 +191,7 @@ export function PrivacyPage() {
       <p>
         Your Continue Watching, My List and recommendations are stored only in your browser on this device
         (localStorage). We count visits and plays anonymously (Vercel Analytics and our live viewer counter) to keep the
-        site running. Ads on the site are served by Monetag, who may use cookies.
+        site running.
       </p>
 
       <h2>With an account</h2>
@@ -206,7 +201,7 @@ export function PrivacyPage() {
         <li>Continue Watching: which movies and episodes you watch and how far in you are;</li>
         <li>My List: the titles you save;</li>
         <li>your taste profile: genres and kinds of titles you like, used to personalise the home page;</li>
-        <li>if you link Telegram: your Telegram id, username and invite code, so contest and referral data stay connected.</li>
+        <li>if you link Telegram: your Telegram id and username, so contest data stays connected.</li>
       </ul>
       <p>
         This is kept with Supabase (our database provider) and is only readable by you when signed in. We don’t sell or

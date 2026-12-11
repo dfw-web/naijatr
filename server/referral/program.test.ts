@@ -17,6 +17,7 @@ const env = readReferralEnv({
   ADMIN_PASSWORD: 'admin-pw',
   AD_FREE_EMAILS: 'owner@gmail.com',
   REFERRAL_SALT: 'salt',
+  TRIAL_ENABLED: 'true',
   RESEND_API_KEY: 're_test',
   RESEND_FROM: 'NAIJA TR <hi@naijatr.com>',
 })
