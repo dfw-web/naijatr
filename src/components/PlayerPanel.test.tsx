@@ -168,11 +168,13 @@ describe('PlayerPanel', () => {
   it('shows how to download before and after Play, with the walkthrough video only when asked', async () => {
     render(<PlayerPanel item={base} availability={on} fetchImpl={reply({ available: true })} />)
     // Before Play.
-    expect(screen.getByText(/pick the/)).toHaveTextContent('Download: pick the Abyss server, then tap ⬇ in the player.')
+    expect(screen.getByText(/pick the/)).toHaveTextContent(
+      'Download: pick the Abyss server, tap ⬇ in the player, then choose a quality. If a tap opens an ad or another site, close it and tap again.',
+    )
     expect(screen.queryByLabelText(/How to download/)).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Watch how' }))
     const video = screen.getByLabelText(/How to download/)
-    expect(video).toHaveAttribute('src', '/videos/how-to-download.mp4')
+    expect(video).toHaveAttribute('src', '/videos/how-to-download.mp4?v=2')
     expect(video).toHaveAttribute('preload', 'none')
     expect(video).not.toHaveAttribute('autoplay')
     await userEvent.click(screen.getByRole('button', { name: 'Hide video' }))

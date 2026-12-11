@@ -108,8 +108,11 @@ const LEFT_EARLY_MS = 2 * 60 * 1000
 /** How long a player may take to load before we call it failed. */
 export const PLAYER_LOAD_TIMEOUT_MS = 20000
 
-/** The "how to download with Abyss" walkthrough, opened from the hint under the player. */
-const HOW_TO_DOWNLOAD_VIDEO = '/videos/how-to-download.mp4'
+/**
+ * The "how to download with Abyss" walkthrough, opened from the hint under the player.
+ * Bump ?v= when the video is replaced, so browsers don't keep the old one.
+ */
+const HOW_TO_DOWNLOAD_VIDEO = '/videos/how-to-download.mp4?v=2'
 const HOW_TO_DOWNLOAD_POSTER = '/videos/how-to-download.jpg'
 
 /**
@@ -1059,14 +1062,16 @@ export function PlayerPanel({
     </div>
   )
 
-  // How to download (Abyss server, then ⬇), with a walkthrough video that opens
-  // inline on request. Before Play too, so people know before they start.
+  // How to download (Abyss server, ⬇, then a quality), with a warning that taps in the
+  // player can open ads, and a walkthrough video that opens inline on request.
+  // Before Play too, so people know before they start.
   const howTo = streamSrc && !tv && (
     <>
       <p className="player__hint">
         <Download aria-hidden="true" />
         <span>
-          Download: pick the <strong>Abyss</strong> server, then tap ⬇ in the player.{' '}
+          Download: pick the <strong>Abyss</strong> server, tap ⬇ in the player, then choose a
+          quality. If a tap opens an ad or another site, close it and tap again.{' '}
           <button
             type="button"
             className="player__hint-link"
