@@ -22,7 +22,7 @@ import { normalizeEmail } from './referral/rules.js'
 
 const DEFAULT_OWNER = 'brunoeneh234@gmail.com'
 export const SIMULATE_KEY = 'seasonal:simulate'
-const CHOICES = new Set(['dec1', 'dec25', 'dec31', 'jan1', 'normal'])
+const CHOICES = new Set(['dec1', 'dec10', 'dec24', 'dec25', 'dec28', 'dec31', 'jan1', 'normal'])
 const TIMEOUT_MS = 5000
 
 export interface SeasonalEnv extends RedisEnv {

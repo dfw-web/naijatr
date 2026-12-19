@@ -6,7 +6,7 @@
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T
 
-const LABELS: Record<string, string> = { dec1: 'Dec 1', dec25: 'Dec 25', dec31: 'Dec 31', jan1: 'Jan 1', normal: 'Normal day', '': 'Real date' }
+const LABELS: Record<string, string> = { dec1: 'Dec 1', dec10: 'Dec 10', dec24: 'Dec 24', dec25: 'Dec 25', dec28: 'Dec 28', dec31: 'Dec 31', jan1: 'Jan 1', normal: 'Normal day', '': 'Real date' }
 const MESSAGES: Record<string, string> = {
   'no-store': 'Couldn’t save it: Redis (KV_REST_API_*) isn’t reachable.',
   'not-configured': 'ADMIN_PASSWORD isn’t set.',

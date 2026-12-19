@@ -33,7 +33,7 @@ vi.mock('../account/account', () => ({
 }))
 
 import { christmasDeps, PREVIEW_FLAG_KEY, resetSeasonal, seasonalFor, seasonalNow, startSeasonal } from './seasonal'
-import { flakeBudget, PreviewBadge, provideDeps, SeasonalBanner } from './christmas'
+import { bannerDismissKey, flakeBudget, goToChristmasRow, mountChristmas, PreviewBadge, provideDeps, SeasonalBanner } from './christmas'
 
 provideDeps(christmasDeps)
 import { christmasMix } from './ChristmasRowSlot'
@@ -146,6 +146,9 @@ describe('who gets the Christmas theme', () => {
 describe('the date simulator (owner only) and the banner', () => {
   const cases: [string | null, string | null][] = [
     ['dec1', 'Happy New Month! December is here.'],
+    ['dec10', '15 days to Christmas!'],
+    ['dec24', 'Christmas Eve!'],
+    ['dec28', 'Holiday mode'],
     ['dec25', 'Merry Christmas from NAIJA TR!'],
     ['dec31', 'Thank you for watching with us in 2026'],
     ['jan1', 'Happy New Year 2027 from NAIJA TR!'],
@@ -156,7 +159,7 @@ describe('the date simulator (owner only) and the banner', () => {
     account.signIn('owner')
     await flush()
     expect(seasonalNow().active).toBe(true)
-    render(<SeasonalBanner now={() => clock} />)
+    render(<SeasonalBanner />)
     expect(screen.getByRole('status')).toHaveTextContent(text!)
   })
 
@@ -175,17 +178,149 @@ describe('the date simulator (owner only) and the banner', () => {
     expect(seasonalNow().active).toBe(false)
   })
 
-  it('shows once a day, and its ✕ closes it', async () => {
+  it('a simulated date changes nothing for a signed-out visitor either: the real date', async () => {
+    clock = wat('2026-12-19T10:00:00')
+    const fetchImpl = server('jan1')
+    start(fetchImpl)
+    await flush()
+    expect(fetchImpl).not.toHaveBeenCalled()
+    expect(seasonalNow().day).toBe('2026-12-19')
+    render(<SeasonalBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('6 days to Christmas!')
+  })
+
+  it('the owner signing out goes back to the real date', async () => {
+    clock = wat('2026-12-19T10:00:00')
+    start(server('jan1'))
+    account.signIn('owner')
+    await flush()
+    expect(seasonalNow().day).toBe('2027-01-01')
+    account.signOut()
+    await flush()
+    expect(seasonalNow()).toMatchObject({ day: '2026-12-19', simulate: null, preview: false })
+  })
+
+  it('asks the server without caching, so a simulated answer is never kept', async () => {
+    const fetchImpl = server('dec25')
+    start(fetchImpl)
+    account.signIn('owner')
+    await flush()
+    expect(fetchImpl.mock.calls[0][1]).toMatchObject({ cache: 'no-store' })
+  })
+
+  it('stays until its ✕ is pressed, and closing one message never hides the next', async () => {
     clock = wat('2026-12-25T09:00:00')
     start()
-    const first = render(<SeasonalBanner now={() => clock} />)
+    const first = render(<SeasonalBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('Merry Christmas')
+    first.unmount()
+    // Not closed: there again on the next page.
+    const second = render(<SeasonalBanner />)
     expect(screen.getByRole('status')).toHaveTextContent('Merry Christmas')
     await userEvent.click(screen.getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
-    first.unmount()
-    // Later the same day: not again.
-    render(<SeasonalBanner now={() => clock} />)
+    second.unmount()
+    // Closed: not again on 25 or 26 Dec…
+    render(<SeasonalBanner />).unmount()
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    resetSeasonal()
+    clock = wat('2026-12-26T09:00:00')
+    start()
+    render(<SeasonalBanner />).unmount()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    // …but the next message shows.
+    resetSeasonal()
+    clock = wat('2026-12-27T09:00:00')
+    start()
+    render(<SeasonalBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('Holiday mode')
+  })
+
+  it('the owner closing a simulated message never hides the real one', async () => {
+    clock = wat('2026-12-25T09:00:00')
+    start(server('dec25'))
+    account.signIn('owner')
+    await flush()
+    render(<SeasonalBanner />)
+    await userEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(localStorage.getItem(bannerDismissKey('christmas-2026', 'dec25'))).toBe('1')
+    expect(localStorage.getItem(bannerDismissKey('christmas-2026', null))).toBeNull()
+  })
+
+  it.each([
+    ['2026-12-02T08:00:00', 'Happy New Month!'],
+    ['2026-12-04T08:00:00', '21 days to Christmas!'],
+    ['2026-12-23T08:00:00', '2 days to Christmas!'],
+    ['2026-12-24T08:00:00', 'Christmas Eve!'],
+    ['2026-12-26T08:00:00', 'Merry Christmas from NAIJA TR!'],
+    ['2026-12-30T08:00:00', 'Holiday mode'],
+    ['2026-12-31T08:00:00', 'Last day of the year!'],
+    ['2027-01-06T08:00:00', 'Happy New Year 2027'],
+  ])('on the real clock at %s (Lagos): %s', (local, text) => {
+    clock = wat(local)
+    start()
+    render(<SeasonalBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent(text)
+  })
+
+  it('moves to the next message at Lagos midnight, on an open page', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    clock = wat('2026-12-23T23:59:00')
+    start()
+    render(<SeasonalBanner />)
+    expect(screen.getByRole('status')).toHaveTextContent('2 days to Christmas!')
+    clock = wat('2026-12-24T00:00:02')
+    act(() => void vi.advanceTimersByTime(62_000))
+    expect(screen.getByRole('status')).toHaveTextContent('Christmas Eve!')
+  })
+
+  it('the countdown takes you to the Christmas row', async () => {
+    clock = wat('2026-12-19T10:00:00')
+    start()
+    const row = document.createElement('section')
+    row.id = 'christmas'
+    row.scrollIntoView = vi.fn()
+    document.body.appendChild(row)
+    render(<SeasonalBanner />)
+    await userEvent.click(screen.getByRole('button', { name: /6 days to Christmas!/ }))
+    expect(row.scrollIntoView).toHaveBeenCalled()
+    row.remove()
+  })
+
+  it('the countdown on another page: home, at the row', () => {
+    const assign = vi.fn()
+    vi.stubGlobal('location', { ...window.location, assign })
+    goToChristmasRow()
+    expect(assign).toHaveBeenCalledWith('/#christmas')
+    vi.unstubAllGlobals()
+  })
+
+  it('Merry Christmas is a message, not a link', () => {
+    clock = wat('2026-12-25T10:00:00')
+    start()
+    render(<SeasonalBanner />)
+    expect(screen.getByRole('status').querySelector('.xmas-banner__link')).toBeNull()
+  })
+
+  it('sits in the page straight after the header, not over it', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'] })
+    clock = wat('2026-12-19T10:00:00')
+    start()
+    const header = document.createElement('header')
+    header.className = 'navbar'
+    const main = document.createElement('main')
+    document.body.append(header, main)
+    let down = () => undefined as void
+    await act(async () => {
+      down = mountChristmas(christmasDeps)
+    })
+    const slot = header.nextElementSibling as HTMLElement
+    expect(slot).toHaveClass('xmas-banner-slot')
+    expect(slot.nextElementSibling).toBe(main)
+    expect(slot.querySelector('.xmas-banner')).toHaveTextContent('6 days to Christmas!')
+    act(() => down())
+    header.remove()
+    main.remove()
   })
 
   it('never shows over a player', () => {
@@ -193,7 +328,7 @@ describe('the date simulator (owner only) and the banner', () => {
     start()
     const player = document.createElement('video')
     document.body.appendChild(player)
-    render(<SeasonalBanner now={() => clock} />)
+    render(<SeasonalBanner />)
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
     player.remove()
   })

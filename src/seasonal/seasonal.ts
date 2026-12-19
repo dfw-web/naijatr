@@ -73,7 +73,7 @@ export const christmasDeps = {
   createPortal,
   createRoot,
   useSeasonal,
-  isPlaybackOpen, installQuietZones, quietAdsAttr: QUIET_ADS_ATTR, isTvMode, bannerFor, lagosToday }
+  isPlaybackOpen, installQuietZones, quietAdsAttr: QUIET_ADS_ATTR, isTvMode, bannerFor }
 export type ChristmasDeps = typeof christmasDeps
 
 /** The owner's answer from the server; null until then (or for anyone else). */

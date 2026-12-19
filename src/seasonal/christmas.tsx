@@ -249,52 +249,117 @@ function SnowToggle() {
 
 // ---- The banner ----
 
-const BANNER_SEEN_KEY = 'naijatr.xmas.banner'
-const readSeen = () => {
+/**
+ * Each message has its own dismiss key: closing one never hides the next. The
+ * owner's simulated days are kept apart, so trying the simulator never hides
+ * the real message on that device.
+ */
+export const bannerDismissKey = (id: string, simulate: SimulatedDay | null) => `naijatr.xmas.banner.${id}${simulate ? '.sim' : ''}`
+const isDismissed = (key: string) => {
   try {
-    return localStorage.getItem(BANNER_SEEN_KEY)
+    return localStorage.getItem(key) === '1'
   } catch {
-    return null
+    return false
   }
 }
 
-/** Under the header, once a day, never while a player is open. Its ✕ never opens an ad. */
-export function SeasonalBanner({ now = Date.now }: { now?: () => number }) {
+/** The countdown's tap: to the home page's Christmas row (loaded on the way, if it hasn't been yet). */
+export function goToChristmasRow() {
+  const target = document.getElementById('christmas') ?? document.querySelector<HTMLElement>('[data-xmas-row]')
+  if (!target) {
+    // Another page (dramas, football, a film's page…): the home page, at the row.
+    window.location.assign('/#christmas')
+    return
+  }
+  target.scrollIntoView({ behavior: 'smooth', block: 'start' })
+}
+
+/** The message itself, until its ✕ is pressed; never while a player is open. Its ✕ never opens an ad. */
+export function SeasonalBanner() {
   const { day, simulate } = useSeasonal()
   const banner = deps.bannerFor(day)
-  // A new message, a new day (or a new simulated date): shown again.
-  const key = banner ? `${banner.id}|${simulate ?? ''}|${deps.lagosToday(now())}` : ''
-  const [seenAtStart] = useState(readSeen)
+  const key = banner ? bannerDismissKey(banner.id, simulate) : ''
   const [closed, setClosed] = useState<string | null>(null)
   const playing = usePlaybackOpen()
-  const visible = Boolean(banner) && key !== seenAtStart && key !== closed && !playing
-
-  useEffect(() => {
-    if (!visible) return
-    try {
-      localStorage.setItem(BANNER_SEEN_KEY, key)
-    } catch {
-      // Shown again on the next page load.
-    }
-  }, [visible, key])
+  const visible = Boolean(banner) && key !== closed && !isDismissed(key) && !playing
 
   if (!visible || !banner) return null
+  const close = () => {
+    try {
+      localStorage.setItem(key, '1')
+    } catch {
+      // Closed for this page only.
+    }
+    setClosed(key)
+  }
+  const message = (
+    <>
+      <span aria-hidden="true">{banner.icon}</span> {banner.text}
+    </>
+  )
   return (
     <div className="xmas-banner" role="status" {...{ [deps.quietAdsAttr]: '' }}>
       <span className="xmas-banner__flake" aria-hidden="true">
         ❄
       </span>
-      <p className="xmas-banner__text">
-        <span aria-hidden="true">{banner.icon}</span> {banner.text}
-      </p>
-      <button type="button" className="xmas-banner__close" aria-label="Close" onClick={() => setClosed(key)}>
+      {banner.action === 'christmas-row' ? (
+        <button type="button" className="xmas-banner__text xmas-banner__link" onClick={goToChristmasRow}>
+          {message}
+        </button>
+      ) : (
+        <p className="xmas-banner__text">{message}</p>
+      )}
+      <button type="button" className="xmas-banner__close" aria-label="Close" onClick={close}>
         ✕
       </button>
     </div>
   )
 }
 
-const SIMULATED_LABELS: Record<SimulatedDay, string> = { dec1: 'Dec 1', dec25: 'Dec 25', dec31: 'Dec 31', jan1: 'Jan 1', normal: 'Normal day' }
+/**
+ * Where the banner goes: a block in the page itself, straight after the
+ * header, so it pushes the page down instead of covering it. The header is
+ * fixed, so the slot starts below it; its negative bottom margin gives back
+ * the header's height that the page under it already leaves at its top.
+ * Pages without the site header (sign-in) get no banner.
+ */
+function BannerSlot() {
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
+
+  useEffect(() => {
+    let current: HTMLElement | null = null
+    const place = () => {
+      const header = document.querySelector('header.navbar')
+      if (!header) {
+        if (current) {
+          current.remove()
+          current = null
+          setSlot(null)
+        }
+        return
+      }
+      if (current && current.isConnected && current.previousElementSibling === header) return
+      current?.remove()
+      current = document.createElement('div')
+      current.className = 'xmas-banner-slot'
+      current.setAttribute(deps.quietAdsAttr, '')
+      header.after(current)
+      setSlot(current)
+    }
+    place()
+    // The header may come later (a lazy section) or be drawn again.
+    const timer = window.setInterval(place, 1000)
+    return () => {
+      window.clearInterval(timer)
+      current?.remove()
+    }
+  }, [])
+
+  if (!slot) return null
+  return deps.createPortal(<SeasonalBanner />, slot)
+}
+
+const SIMULATED_LABELS: Record<SimulatedDay, string> = { dec1: 'Dec 1', dec10: 'Dec 10', dec24: 'Dec 24', dec25: 'Dec 25', dec28: 'Dec 28', dec31: 'Dec 31', jan1: 'Jan 1', normal: 'Normal day' }
 
 /** The owner's corner badge, until the season starts for everyone. */
 export function PreviewBadge() {
@@ -340,7 +405,7 @@ function ChristmasLayer() {
     <>
       {count > 0 && settled && <Snow count={count} paused={off || playing} />}
       {count > 0 && <SnowToggle />}
-      <SeasonalBanner />
+      <BannerSlot />
       <PreviewBadge />
     </>
   )

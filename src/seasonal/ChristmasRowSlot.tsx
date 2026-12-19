@@ -52,6 +52,13 @@ function ChristmasRow({ onSelect }: { onSelect: (item: MediaItem) => void }) {
     return () => controller.abort()
   }, [provider])
 
+  // Sent here by the banner's countdown from another page (/#christmas): to the row once it's in.
+  useEffect(() => {
+    if (!items?.length || window.location.hash !== '#christmas') return
+    document.getElementById('christmas')?.scrollIntoView({ block: 'start' })
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+  }, [items])
+
   // The sample catalogue (no TMDB), or nothing came back: no row.
   if (!provider.listTmdb || (items && items.length === 0)) return null
   return (
@@ -70,6 +77,8 @@ export function ChristmasRowSlot({ onSelect }: { onSelect: (item: MediaItem) => 
   const { active } = useSeasonal()
   const [sentinel, setSentinel] = useState<HTMLDivElement | null>(null)
   const near = useNearScreen(active ? sentinel : null)
+  // The banner's countdown asked for the row (/#christmas): loaded straight away.
+  const [asked] = useState(() => window.location.hash === '#christmas')
   if (!active) return null
-  return near ? <ChristmasRow onSelect={onSelect} /> : <div ref={setSentinel} aria-hidden="true" />
+  return near || asked ? <ChristmasRow onSelect={onSelect} /> : <div ref={setSentinel} data-xmas-row="" aria-hidden="true" />
 }

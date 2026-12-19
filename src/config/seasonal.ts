@@ -43,7 +43,7 @@ export const themeOnFor = (day: string, mode: SeasonalMode = SEASONAL_MODE) => (
 export const seasonYear = (day: string) => Number(day.slice(0, 4)) - (day.slice(5) < '07-01' ? 1 : 0)
 
 /** /admin/live's "Pretend today is" choices (server/seasonal.ts stores one for the owner). */
-export const SIMULATED_DAYS = ['dec1', 'dec25', 'dec31', 'jan1', 'normal'] as const
+export const SIMULATED_DAYS = ['dec1', 'dec10', 'dec24', 'dec25', 'dec28', 'dec31', 'jan1', 'normal'] as const
 export type SimulatedDay = (typeof SIMULATED_DAYS)[number]
 
 /**
@@ -54,28 +54,55 @@ export type SimulatedDay = (typeof SIMULATED_DAYS)[number]
 export function simulatedDate(choice: SimulatedDay, today: string): string {
   const year = seasonYear(today)
   if (choice === 'dec1') return `${year}-12-01`
+  if (choice === 'dec10') return `${year}-12-10`
+  if (choice === 'dec24') return `${year}-12-24`
   if (choice === 'dec25') return `${year}-12-25`
+  if (choice === 'dec28') return `${year}-12-28`
   if (choice === 'dec31') return `${year}-12-31`
   if (choice === 'jan1') return `${year + 1}-01-01`
   return `${year}-11-15`
 }
 
 export interface SeasonalBanner {
-  /** New for each message and day it's for (the banner shows once a day). */
+  /**
+   * The message's own dismiss key: closing it hides only this message (the
+   * countdown's changes every day, as its number does).
+   */
   id: string
   icon: string
   text: string
+  /** What tapping the message does: the countdown takes you to the Christmas row. */
+  action?: 'christmas-row'
 }
 
-/** The banner under the header on a Lagos day, if any (none on 27–30 Dec). */
+/** Whole days from a Lagos day to that year's Christmas (0 on the day). */
+export const daysToChristmas = (day: string) =>
+  Math.round((Date.UTC(Number(day.slice(0, 4)), 11, 25) - Date.parse(`${day}T00:00:00Z`)) / 86_400_000)
+
+/** The banner under the header on a Lagos day (YYYY-MM-DD), if any. */
 export function bannerFor(day: string): SeasonalBanner | null {
   const monthDay = day.slice(5)
   const year = Number(day.slice(0, 4))
-  if ('12-01' <= monthDay && monthDay <= '12-24') {
+  if ('12-01' <= monthDay && monthDay <= '12-03') {
     return { id: `new-month-${year}`, icon: '🎄', text: 'Happy New Month! December is here. Grab your popcorn, the festive season has started on NAIJA TR 🍿✨' }
+  }
+  if ('12-04' <= monthDay && monthDay <= '12-23') {
+    const days = daysToChristmas(day)
+    return {
+      id: `countdown-${day}`,
+      icon: '🎄',
+      text: `${days} days to Christmas! Get cosy with our 🎄 Christmas Movies & Specials 🍿`,
+      action: 'christmas-row',
+    }
+  }
+  if (monthDay === '12-24') {
+    return { id: `christmas-eve-${year}`, icon: '🎄', text: 'Christmas Eve! Get cosy with our Christmas Movies & Specials 🍿', action: 'christmas-row' }
   }
   if (monthDay === '12-25' || monthDay === '12-26') {
     return { id: `christmas-${year}`, icon: '🎅', text: 'Merry Christmas from NAIJA TR! Enjoy the holidays with your favourite movies 🎄❤️' }
+  }
+  if ('12-27' <= monthDay && monthDay <= '12-30') {
+    return { id: `holiday-${year}`, icon: '✨', text: 'Holiday mode: binge something good before the year ends 🍿' }
   }
   if (monthDay === '12-31') {
     return { id: `last-day-${year}`, icon: '🎆', text: `Last day of the year! Thank you for watching with us in ${year} 🙏` }
